@@ -178,7 +178,7 @@ and openings and closings are where an individual is most recognisable.</p>
 <td><p>Measure one text.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.sentences_of" title="penlike.features.sentences_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sentences_of</span></code></a>(text)</p></td>
-<td><p>Split prose into sentences, treating a line break as a boundary.</p></td>
+<td><p>Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.words_of" title="penlike.features.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(text)</p></td>
 <td><p>The words of a text, lowercased.</p></td>
@@ -232,9 +232,13 @@ register far more than on the topic.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="penlike.features.sentences_of">
 <span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">sentences_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#sentences_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.sentences_of" title="Link to this definition">#</a></dt>
-<dd><p>Split prose into sentences, treating a line break as a boundary.</p>
+<dd><p>Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</p>
+<p>A newline is still a boundary at a blank line and before a list item, heading,
+quote or table row.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">sentences_of</span><span class="p">(</span><span class="s2">"It works. Does it? Yes!"</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">['It works.', 'Does it?', 'Yes!']</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">sentences_of</span><span class="p">(</span><span class="s2">"one sentence wrapped</span><span class="se">\n</span><span class="s2">across lines. Next.</span><span class="se">\n\n</span><span class="s2">- item"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">['one sentence wrapped across lines.', 'Next.', '- item']</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-23T22:50:04Z",
+  "built_at": "2026-12-05T19:01:43Z",
   "package": {
     "name": "penlike",
     "version": "0.0.8",
@@ -9,28 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "713228b60235f3481cc38626e651d55f4b460edb",
-    "short_commit": "713228b",
+    "commit": "6ba18f67087e883b0398d0ed80581f9999b80eb9",
+    "short_commit": "6ba18f6",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/713228b60235f3481cc38626e651d55f4b460edb",
+    "commit_url": "https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "713228b60235f3481cc38626e651d55f4b460edb",
+    "sha": "6ba18f67087e883b0398d0ed80581f9999b80eb9",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45283126430",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/45283126430",
+    "run_id": "47556982632",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/47556982632",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.8",
-    "relation": "same",
+    "latest": "0.0.9",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 713228b60235f3481cc38626e651d55f4b460edb\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 6ba18f67087e883b0398d0ed80581f9999b80eb9\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install penlike` gives newer code than these docs describe."
+    ]
   }
 }

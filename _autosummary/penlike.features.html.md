@@ -28,10 +28,10 @@ The word lists are English. On other languages the language-neutral features
 
 ### Functions
 
-| [`measure`](#penlike.features.measure)(text)      | Measure one text.                                                |
-|---------------------------------------------------------------------|------------------------------------------------------------------|
-| [`sentences_of`](#penlike.features.sentences_of)(text) | Split prose into sentences, treating a line break as a boundary. |
-| [`words_of`](#penlike.features.words_of)(text)     | The words of a text, lowercased.                                 |
+| [`measure`](#penlike.features.measure)(text)      | Measure one text.                                                                    |
+|---------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`sentences_of`](#penlike.features.sentences_of)(text) | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
+| [`words_of`](#penlike.features.words_of)(text)     | The words of a text, lowercased.                                                     |
 
 ### penlike.features.FUNCTION_WORDS *= ('a', 'about', 'above', 'after', 'again', 'against', 'all', 'almost', 'also', 'although', 'always', 'am', 'among', 'an', 'and', 'another', 'any', 'anyone', 'anything', 'are', 'around', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'cannot', 'could', 'did', 'do', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'enough', 'even', 'ever', 'every', 'everyone', 'everything', 'few', 'for', 'from', 'further', 'had', 'has', 'have', 'having', 'he', 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'however', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'itself', 'just', 'least', 'less', 'many', 'may', 'me', 'might', 'more', 'most', 'much', 'must', 'my', 'myself', 'neither', 'never', 'no', 'nobody', 'none', 'nor', 'not', 'nothing', 'now', 'of', 'off', 'often', 'on', 'once', 'one', 'only', 'onto', 'or', 'other', 'others', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'perhaps', 'quite', 'rather', 'same', 'shall', 'she', 'should', 'since', 'so', 'some', 'someone', 'something', 'still', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'though', 'through', 'thus', 'to', 'too', 'toward', 'under', 'until', 'up', 'upon', 'us', 'very', 'was', 'we', 'were', 'what', 'whatever', 'when', 'where', 'whether', 'which', 'while', 'who', 'whom', 'whose', 'why', 'will', 'with', 'within', 'without', 'would', 'yet', 'you', 'your', 'yours', 'yourself')*
 
@@ -68,11 +68,16 @@ The result is JSON-ready. `scalars` holds one number per name in
 
 ### penlike.features.sentences_of(text)
 
-Split prose into sentences, treating a line break as a boundary.
+Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.
+
+A newline is still a boundary at a blank line and before a list item, heading,
+quote or table row.
 
 ```pycon
 >>> sentences_of("It works. Does it? Yes!")
 ['It works.', 'Does it?', 'Yes!']
+>>> sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")
+['one sentence wrapped across lines.', 'Next.', '- item']
 ```
 
 * **Return type:**

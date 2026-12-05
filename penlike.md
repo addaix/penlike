@@ -1,4 +1,4 @@
-> built 2026-11-23 22:50 UTC from 713228b (main) · penlike 0.0.8. Details: build_info.json
+> built 2026-12-05 19:01 UTC from 6ba18f6 (main) · penlike 0.0.8. Details: build_info.json
 
 # index.html.md
 
@@ -432,10 +432,10 @@ The word lists are English. On other languages the language-neutral features
 
 ### Functions
 
-| [`measure`](_autosummary/penlike.features.html.md#penlike.features.measure)(text)      | Measure one text.                                                |
-|---------------------------------------------------------------------|------------------------------------------------------------------|
-| [`sentences_of`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)(text) | Split prose into sentences, treating a line break as a boundary. |
-| [`words_of`](_autosummary/penlike.features.html.md#penlike.features.words_of)(text)     | The words of a text, lowercased.                                 |
+| [`measure`](_autosummary/penlike.features.html.md#penlike.features.measure)(text)      | Measure one text.                                                                    |
+|---------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`sentences_of`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)(text) | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
+| [`words_of`](_autosummary/penlike.features.html.md#penlike.features.words_of)(text)     | The words of a text, lowercased.                                                     |
 
 ### penlike.features.FUNCTION_WORDS *= ('a', 'about', 'above', 'after', 'again', 'against', 'all', 'almost', 'also', 'although', 'always', 'am', 'among', 'an', 'and', 'another', 'any', 'anyone', 'anything', 'are', 'around', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'cannot', 'could', 'did', 'do', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'enough', 'even', 'ever', 'every', 'everyone', 'everything', 'few', 'for', 'from', 'further', 'had', 'has', 'have', 'having', 'he', 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'however', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'itself', 'just', 'least', 'less', 'many', 'may', 'me', 'might', 'more', 'most', 'much', 'must', 'my', 'myself', 'neither', 'never', 'no', 'nobody', 'none', 'nor', 'not', 'nothing', 'now', 'of', 'off', 'often', 'on', 'once', 'one', 'only', 'onto', 'or', 'other', 'others', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'perhaps', 'quite', 'rather', 'same', 'shall', 'she', 'should', 'since', 'so', 'some', 'someone', 'something', 'still', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'though', 'through', 'thus', 'to', 'too', 'toward', 'under', 'until', 'up', 'upon', 'us', 'very', 'was', 'we', 'were', 'what', 'whatever', 'when', 'where', 'whether', 'which', 'while', 'who', 'whom', 'whose', 'why', 'will', 'with', 'within', 'without', 'would', 'yet', 'you', 'your', 'yours', 'yourself')*
 
@@ -472,11 +472,16 @@ The result is JSON-ready. `scalars` holds one number per name in
 
 ### penlike.features.sentences_of(text)
 
-Split prose into sentences, treating a line break as a boundary.
+Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.
+
+A newline is still a boundary at a blank line and before a list item, heading,
+quote or table row.
 
 ```pycon
 >>> sentences_of("It works. Does it? Yes!")
 ['It works.', 'Does it?', 'Yes!']
+>>> sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")
+['one sentence wrapped across lines.', 'Next.', '- item']
 ```
 
 * **Return type:**
@@ -1790,16 +1795,18 @@ False
 
 # About this build
 
-This documentation was built on **2026-11-23 22:50 UTC** from commit <a href="https://github.com/addaix/penlike/commit/713228b60235f3481cc38626e651d55f4b460edb"><code>713228b</code></a> on branch <code>main</code>, for **penlike 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 19:01 UTC** from commit <a href="https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9"><code>6ba18f6</code></a> on branch <code>main</code>, for **penlike 0.0.8** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install penlike` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/penlike/commit/713228b60235f3481cc38626e651d55f4b460edb"><code>713228b60235f3481cc38626e651d55f4b460edb</code></a> |
+| Commit              | <a href="https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9"><code>6ba18f67087e883b0398d0ed80581f9999b80eb9</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -1810,15 +1817,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/penlike</code>                                                                |
-| Run          | <a href="https://github.com/addaix/penlike/actions/runs/45283126430">45283126430</a>       |
+| Run          | <a href="https://github.com/addaix/penlike/actions/runs/47556982632">47556982632</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>713228b60235f3481cc38626e651d55f4b460edb</code> (in the history of the built commit) |
+| Event commit | <code>6ba18f67087e883b0398d0ed80581f9999b80eb9</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1837,14 +1844,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/penlike/0.0.8/">0.0.8</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/penlike/0.0.9/">0.0.9</a>, newer than the documented version (0.0.8).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 713228b60235f3481cc38626e651d55f4b460edb
-pip install "epythet==0.2.25"
+git checkout 6ba18f67087e883b0398d0ed80581f9999b80eb9
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
