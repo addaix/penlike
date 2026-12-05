@@ -283,3 +283,17 @@ def test_the_guide_is_empty_then_kept_as_a_dated_log():
     assert text.count("\n- 20") == 2 and "[inferred]" in text
     with pytest.raises(penlike.PenlikeError):
         penlike.guide_add("   ", files=files)
+
+
+def test_hard_wrapped_lines_are_one_sentence():
+    from penlike.features import sentences_of
+
+    wrapped = "The cat sat on\nthe mat and looked\nat us. Then it left.\nA new line.\n> quoted\n| a | b |\n# Head"
+    assert sentences_of(wrapped) == [
+        "The cat sat on the mat and looked at us.",
+        "Then it left.",
+        "A new line.",
+        "> quoted",
+        "| a | b |",
+        "# Head",
+    ]

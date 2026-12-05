@@ -67,6 +67,9 @@ _SECOND_PERSON = frozenset("you your yours yourself yourselves".split())
 
 _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+(?=[\"'(\[]?[A-Z0-9])|\n+")
+# A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a
+# boundary before a blank line, list item, heading, quote or table row.
+_HARD_WRAP_RE = re.compile(r"(?<=\S)[ \t]*\n(?![ \t]*(?:\n|[*+>|#•-]\s|\d+[.)]\s))[ \t]*")
 _CONTRACTION_RE = re.compile(r"[^\W\d_]+['’](?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
 _EMOJI_RE = re.compile("[\U0001f300-\U0001faff☀-➿]|(?<![\\w:])[:;=]-?[)(DPp](?!\\w)")
 _LIST_LINE_RE = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+\S")
@@ -152,11 +155,17 @@ def words_of(text: str) -> list[str]:
 
 
 def sentences_of(text: str) -> list[str]:
-    """Split prose into sentences, treating a line break as a boundary.
+    r"""Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.
+
+    A newline is still a boundary at a blank line and before a list item, heading,
+    quote or table row.
 
     >>> sentences_of("It works. Does it? Yes!")
     ['It works.', 'Does it?', 'Yes!']
+    >>> sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")
+    ['one sentence wrapped across lines.', 'Next.', '- item']
     """
+    text = _HARD_WRAP_RE.sub(" ", text)
     parts = (part.strip() for part in _SENTENCE_SPLIT_RE.split(text))
     return [part for part in parts if _WORD_RE.search(part)]
 
