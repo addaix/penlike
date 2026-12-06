@@ -106,6 +106,9 @@ Write a register’s texts into batch files for reader agents, and return their 
 
 The files go under the data root (`work/<model>/`), never into a project
 folder. Each holds `size` texts with their ids, so that a note can cite them.
+This run’s old batch files (`<register>-batch-NNN.md`; every register’s when no
+`register` is given) are replaced; any other file in that folder (a URL list, a
+note, another register’s batches) is left alone.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

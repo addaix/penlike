@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T19:01:43Z",
+  "built_at": "2026-12-06T10:24:51Z",
   "package": {
     "name": "penlike",
-    "version": "0.0.8",
+    "version": "0.0.9",
     "display_name": "penlike",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "6ba18f67087e883b0398d0ed80581f9999b80eb9",
-    "short_commit": "6ba18f6",
+    "commit": "a0111c934eb6e0bbeecf5c6c3fd05dae359a4764",
+    "short_commit": "a0111c9",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9",
+    "commit_url": "https://github.com/addaix/penlike/commit/a0111c934eb6e0bbeecf5c6c3fd05dae359a4764",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "6ba18f67087e883b0398d0ed80581f9999b80eb9",
+    "sha": "a0111c934eb6e0bbeecf5c6c3fd05dae359a4764",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47556982632",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/47556982632",
+    "run_id": "47638171848",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/47638171848",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.9",
+    "latest": "0.0.10",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 6ba18f67087e883b0398d0ed80581f9999b80eb9\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout a0111c934eb6e0bbeecf5c6c3fd05dae359a4764\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install penlike` gives newer code than these docs describe."
+      "The documented version (0.0.9) is behind the latest release on PyPI (0.0.10): `pip install penlike` gives newer code than these docs describe."
     ]
   }
 }

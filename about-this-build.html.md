@@ -2,18 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 19:01 UTC** from commit <a href="https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9"><code>6ba18f6</code></a> on branch <code>main</code>, for **penlike 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 10:24 UTC** from commit <a href="https://github.com/addaix/penlike/commit/a0111c934eb6e0bbeecf5c6c3fd05dae359a4764"><code>a0111c9</code></a> on branch <code>main</code>, for **penlike 0.0.9** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install penlike` gives newer code than these docs describe.
+- The documented version (0.0.9) is behind the latest release on PyPI (0.0.10): `pip install penlike` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/penlike/commit/6ba18f67087e883b0398d0ed80581f9999b80eb9"><code>6ba18f67087e883b0398d0ed80581f9999b80eb9</code></a> |
+| Commit              | <a href="https://github.com/addaix/penlike/commit/a0111c934eb6e0bbeecf5c6c3fd05dae359a4764"><code>a0111c934eb6e0bbeecf5c6c3fd05dae359a4764</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -24,9 +24,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/penlike</code>                                                                |
-| Run          | <a href="https://github.com/addaix/penlike/actions/runs/47556982632">47556982632</a>       |
+| Run          | <a href="https://github.com/addaix/penlike/actions/runs/47638171848">47638171848</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6ba18f67087e883b0398d0ed80581f9999b80eb9</code> (in the history of the built commit) |
+| Event commit | <code>a0111c934eb6e0bbeecf5c6c3fd05dae359a4764</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +51,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/penlike/0.0.9/">0.0.9</a>, newer than the documented version (0.0.8).
+Latest release: <a href="https://pypi.org/project/penlike/0.0.10/">0.0.10</a>, newer than the documented version (0.0.9).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 6ba18f67087e883b0398d0ed80581f9999b80eb9
+git checkout a0111c934eb6e0bbeecf5c6c3fd05dae359a4764
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -43,10 +43,10 @@ sourcer written for one person’s odd archive needs no change here.
 | [`history`](#penlike.sourcers.history)(\*refs[, drop_commands, drop_briefs, ...]) | What the author typed to a coding agent, from Claude Code's prompt history, across machines.  |
 | [`jsonl`](#penlike.sourcers.jsonl)(\*refs, \*\*_)                               | JSON Lines files, one document per line: the interchange format for custom sources.           |
 | [`mbox`](#penlike.sourcers.mbox)(\*refs[, me])                                 | Mailbox archives in mbox format, such as a mail export from a webmail provider.               |
-| [`page_doc`](#penlike.sourcers.page_doc)(html, \*[, url, ref])                     | A web page as a document: its main article only, with title and stated date.                  |
+| [`page_doc`](#penlike.sourcers.page_doc)(html, \*[, url, ref, drop_through, ...])  | A web page as a document: its main article only, with title and stated date.                  |
 | [`requirements`](#penlike.sourcers.requirements)()                                     | For each built-in sourcer: what it reads, and whether it can run here.                        |
 | [`resolve_sourcer`](#penlike.sourcers.resolve_sourcer)(source)                            | Find the sourcer a name refers to: built-in, `module:function`, or `file.py:function`.        |
-| [`web`](#penlike.sourcers.web)(\*refs[, join_pages, timeout, get])            | Published web pages, by URL or from files listing URLs: the main article of each.             |
+| [`web`](#penlike.sourcers.web)(\*refs[, join_pages, timeout, get, ...])       | Published web pages, by URL or from files listing URLs: the main article of each.             |
 
 ### penlike.sourcers.SOURCERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[..., [Iterable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]]]]* *= {'claude-sessions': <function claude_sessions>, 'correspond': <function correspond>, 'files': <function files>, 'github': <function github>, 'history': <function history>, 'jsonl': <function jsonl>, 'mbox': <function mbox>, 'web': <function web>}*
 
@@ -151,13 +151,21 @@ rest are left undecided.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### penlike.sourcers.page_doc(html, , url='', ref='')
+### penlike.sourcers.page_doc(html, , url='', ref='', drop_through=None, cut_from=None, drop_lines=None, min_body_words=None)
 
 A web page as a document: its main article only, with title and stated date.
 
 Site chrome (navigation, sidebars, footers) is removed by `citeget`’s
 main-content extraction (the `web` extra). The date comes from the page’s
 metadata (`article:published_time`, `<time datetime>`) or is left out.
+
+`drop_through`, `cut_from` and `drop_lines` (regexes, see `trim_text()`)
+remove text that is not the author’s. `min_body_words` guards against the case
+where the extractor finds no article and returns the whole page (menus, share
+buttons, readers’ comments): when the page’s own `<article>` (or `<main>`)
+has fewer than that many words and the extracted text is more than twice as long
+as it, the text is not the article and the page is skipped with a warning
+(`None`). A page with no such element is never skipped by this check.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -183,7 +191,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
 
-### penlike.sourcers.web(\*refs, join_pages=False, timeout=30, get=None, \*\*\_)
+### penlike.sourcers.web(\*refs, join_pages=False, timeout=30, get=None, pause=0, drop_through=None, cut_from=None, drop_lines=None, min_body_words=None, sleep=<built-in function sleep>, \*\*_)
 
 Published web pages, by URL or from files listing URLs: the main article of each.
 
@@ -191,7 +199,16 @@ Each page goes through [`page_doc()`](#penlike.sourcers.page_doc) (site chrome r
 the page states one; the `web` extra). `join_pages` (`--option
 join_pages=true`) joins consecutive pages of one article (URLs differing only
 in `currentPage` or `page`) into one text. A page that cannot be fetched
-is skipped with a warning. `get` replaces the fetcher (`url -> html`).
+is skipped with a warning; a site that refuses the connection is said so, once
+per page and never retried. `get` replaces the fetcher (`url -> html`).
+
+Options (`--option name=value`), all off by default:
+
+- `pause`: seconds to wait between pages (a site that answers 429 to quick runs).
+- `drop_through`, `cut_from`, `drop_lines`: regexes that remove text that is
+  not the author’s (see `trim_text()`).
+- `min_body_words`: skip a page whose extraction looks like the whole page
+  (see [`page_doc()`](#penlike.sourcers.page_doc)).
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]

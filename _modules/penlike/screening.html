@@ -282,7 +282,20 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="155">
 </span><span data-line="156">    <span class="n">findings</span> <span class="o">=</span> <span class="p">{</span><span class="n">doc</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">gauge</span><span class="p">(</span><span class="n">doc</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]))</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">live</span><span class="p">}</span>
 </span><span data-line="157">    <span class="n">flagged</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc_id</span> <span class="k">for</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">found</span> <span class="ow">in</span> <span class="n">findings</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">found</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)</span> <span class="o">==</span> <span class="n">_FLAGGED_LABEL</span><span class="p">]</span>
-</span><span data-line="158">    <span class="k">return</span> <span class="p">{</span><span class="s2">"plan"</span><span class="p">:</span> <span class="n">plan</span><span class="p">,</span> <span class="s2">"ran"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"flagged"</span><span class="p">:</span> <span class="n">flagged</span><span class="p">,</span> <span class="s2">"findings"</span><span class="p">:</span> <span class="n">findings</span><span class="p">}</span></div>
+</span><span data-line="158">    <span class="n">era_start</span> <span class="o">=</span> <span class="n">parse_date</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)</span>
+</span><span data-line="159">    <span class="n">dates</span> <span class="o">=</span> <span class="p">{</span><span class="n">doc</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="n">doc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">live</span><span class="p">}</span>
+</span><span data-line="160">    <span class="k">for</span> <span class="n">doc_id</span> <span class="ow">in</span> <span class="n">flagged</span><span class="p">:</span>  <span class="c1"># a detector cannot be right about a text that no model could have written</span>
+</span><span data-line="161">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="162">            <span class="n">date</span> <span class="o">=</span> <span class="n">parse_date</span><span class="p">(</span><span class="n">dates</span><span class="p">[</span><span class="n">doc_id</span><span class="p">])</span> <span class="k">if</span> <span class="n">dates</span><span class="p">[</span><span class="n">doc_id</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="163">        <span class="k">except</span> <span class="n">PenlikeError</span><span class="p">:</span>
+</span><span data-line="164">            <span class="n">date</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="165">        <span class="k">if</span> <span class="n">date</span> <span class="ow">and</span> <span class="n">date</span> <span class="o">&lt;</span> <span class="n">era_start</span><span class="p">:</span>
+</span><span data-line="166">            <span class="n">findings</span><span class="p">[</span><span class="n">doc_id</span><span class="p">][</span><span class="s2">"note"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="167">                <span class="sa">f</span><span class="s2">"dated </span><span class="si">{</span><span class="n">date</span><span class="p">[:</span><span class="mi">10</span><span class="p">]</span><span class="si">}</span><span class="s2">, before the cutoff </span><span class="si">{</span><span class="n">era_start</span><span class="p">[:</span><span class="mi">10</span><span class="p">]</span><span class="si">}</span><span class="s2"> (the AI era), when "</span>
+</span><span data-line="168">                <span class="s2">"no language model could have written it: likely a false positive; "</span>
+</span><span data-line="169">                <span class="s2">"put it back with: penlike exclude --undo"</span>
+</span><span data-line="170">            <span class="p">)</span>
+</span><span data-line="171">    <span class="k">return</span> <span class="p">{</span><span class="s2">"plan"</span><span class="p">:</span> <span class="n">plan</span><span class="p">,</span> <span class="s2">"ran"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"flagged"</span><span class="p">:</span> <span class="n">flagged</span><span class="p">,</span> <span class="s2">"findings"</span><span class="p">:</span> <span class="n">findings</span><span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -311,7 +324,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=53b53b71"></script>
+      <script src="../../_static/documentation_options.js?v=f7cdbf68"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
