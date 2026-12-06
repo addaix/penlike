@@ -309,6 +309,17 @@ def test_batches_remove_only_old_batch_files(model):
     assert any(k.endswith("all-batch-001.md") for k in store.files)
 
 
+def test_batches_of_one_register_leave_the_others_and_nested_files(model):
+    store = penlike.ModelStore("quinn", files=model)
+    store.files["work/quinn/email.many-batch-001.md"] = "another register"
+    store.files["work/quinn/sub/email.one-batch-001.md"] = "nested"
+    store.files["work/quinn/notes-batch-2024.md"] = "hand-named"
+    penlike.batches("quinn", register="email.one", files=model)
+    assert store.files["work/quinn/email.many-batch-001.md"] == "another register"
+    assert store.files["work/quinn/sub/email.one-batch-001.md"] == "nested"
+    assert store.files["work/quinn/notes-batch-2024.md"] == "hand-named"
+
+
 def test_a_flagged_text_dated_before_the_ai_era_carries_a_false_positive_note():
     from penlike.screening import screen
 
@@ -319,5 +330,17 @@ def test_a_flagged_text_dated_before_the_ai_era_carries_a_false_positive_note():
     ]
     ran = screen(docs, tier="cheap", run=True, gauge=lambda text: {"label": "leans-machine"})
     assert set(ran["flagged"]) == {"old", "new", "undated"}
-    assert "before the AI era" in ran["findings"]["old"]["note"] and "false positive" in ran["findings"]["old"]["note"]
+    assert "before the cutoff 2022-11-30" in ran["findings"]["old"]["note"] and "false positive" in ran["findings"]["old"]["note"]
     assert "note" not in ran["findings"]["new"] and "note" not in ran["findings"]["undated"]
+    rfc = [{"id": "old", "date": "Sun, 06 May 2012 10:00:00 +0000", "text": "x", "words": 1}]
+    assert "note" in screen(rfc, tier="cheap", run=True, gauge=lambda t: {"label": "leans-machine"})["findings"]["old"]
+
+
+def test_the_screen_tool_lists_flagged_texts_dated_before_the_ai_era(model, monkeypatch):
+    from penlike import screening
+
+    monkeypatch.setattr(screening, "_ductus_gauge", lambda tier: lambda text: {"label": "leans-machine"})
+    out = penlike.screen("quinn", tier="cheap", run=True, files=model)
+    assert "before the AI era, so likely false positives" in out["text"]
+    flags = [d.get("flags", {}).get("screen", {}) for d in penlike.ModelStore("quinn", files=model).read_docs()]
+    assert any("false positive" in f.get("note", "") for f in flags)

@@ -1380,10 +1380,6 @@ def check(
     }
 
 
-#: the name of a file ``batches`` writes: the only kind it ever removes
-_BATCH_FILE = re.compile(r"-batch-\d{3,}\.md$")
-
-
 @host_mutating
 def batches(
     model: str,
@@ -1397,8 +1393,9 @@ def batches(
 
     The files go under the data root (``work/<model>/``), never into a project
     folder. Each holds ``size`` texts with their ids, so that a note can cite them.
-    Old batch files (``*-batch-NNN.md``) are replaced; any other file in that folder
-    (a URL list, a note) is left alone.
+    This run's old batch files (``<register>-batch-NNN.md``; every register's when no
+    ``register`` is given) are replaced; any other file in that folder (a URL list, a
+    note, another register's batches) is left alone.
     """
     store = _store(model, data_dir=data_dir, files=files)
     members = [d for d in _live(store.read_docs()) if not register or d.get("register") == register]
@@ -1406,7 +1403,10 @@ def batches(
         raise PenlikeError("no texts to batch; build the model, or check the register name")
     members.sort(key=lambda d: (d.get("register") or "", d.get("date") or ""))
     prefix = f"work/{store.name}/"
-    for key in [k for k in store.files if k.startswith(prefix) and _BATCH_FILE.search(k)]:
+    own = re.compile(  # this run's own batch files, directly in the folder: nothing else
+        rf"^{re.escape(prefix)}{re.escape(register) if register else '[^/]+'}-batch-\d{{3,}}\.md$"
+    )
+    for key in [k for k in store.files if own.match(k)]:
         del store.files[key]
     written = []
     for index in range(0, len(members), size):

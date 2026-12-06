@@ -28,6 +28,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -176,6 +177,8 @@ def _pattern(name: str, value: str | None) -> re.Pattern | None:
     """``value`` compiled as a multi-line regex; a bad one is an error naming the option."""
     if value is None or value == "":
         return None
+    if not isinstance(value, str):  # --option values are read as JSON: 2023 is a number
+        raise PenlikeError(f"{name} is a regular expression, written as text; got {value!r}")
     try:
         return re.compile(value, re.M)
     except re.error as error:
@@ -219,8 +222,9 @@ def _article_words(html: str) -> int:
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "html.parser")
-    node = soup.find("article") or soup.find("main") or soup.find(attrs={"role": "main"})
-    return len(node.get_text(" ").split()) if node else 0
+    nodes = [*soup.find_all(["article", "main"]), *soup.find_all(attrs={"role": "main"})]
+    # the largest: a teaser card or a reader's comment is often an <article> of its own
+    return max((len(node.get_text(" ").split()) for node in nodes), default=0)
 
 
 def page_doc(
@@ -263,8 +267,15 @@ def page_doc(
                 stacklevel=3,
             )
             return None
+    before = text.strip()
     text = trim_text(text, drop_through=drop_through, cut_from=cut_from, drop_lines=drop_lines)
     if not text.strip():
+        if before:
+            warnings.warn(
+                f"{url or ref or 'page'}: drop_through / cut_from / drop_lines removed "
+                "all of its text. Skipped.",
+                stacklevel=3,
+            )
         return None
     doc = {
         "text": text,
@@ -370,16 +381,27 @@ def _join_pages(docs: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         }
 
 
+_REFUSED = re.compile(
+    r"(?i)connection (?:was )?(?:refused|reset|aborted)|reset by peer|remote end closed|RemoteDisconnected"
+)
+
+
 def _refusal(error: Exception, url: str) -> str | None:
-    """A plain sentence when ``error`` is the site refusing us (not retried), else ``None``."""
-    names = {c.__name__ for c in type(error).__mro__}
+    """A plain sentence when ``error`` is the site turning us away (not retried), else ``None``.
+
+    A mistyped domain, an expired certificate or a timeout are not refusals and get
+    the generic message.
+    """
     status = getattr(getattr(error, "response", None), "status_code", None)
     if status == 429:
         return (
             f"{url}: the site says too many requests (429). Wait, and gather again "
             "with --option pause=5 (seconds between pages). Skipped."
         )
-    if "ConnectionError" in names or "ConnectionResetError" in names or "ConnectionRefusedError" in names:
+    if status == 403:
+        return f"{url}: the site refused the request (403). It is not retried: use other pages. Skipped."
+    refused = isinstance(error, (ConnectionRefusedError, ConnectionResetError))
+    if refused or _REFUSED.search(f"{type(error).__name__} {error}"):
         return (
             f"{url}: the site refused the connection. It is not retried: it may block "
             "fetchers for a while, so use other pages or try later. Skipped."
@@ -423,14 +445,18 @@ def web(
         raise PenlikeError(f"timeout must be a number of seconds, got {timeout!r}") from None
     try:
         wait = float(pause)
+        if isinstance(min_body_words, bool) or (
+            isinstance(min_body_words, float) and not min_body_words.is_integer()
+        ):
+            raise ValueError
         words = int(min_body_words) if min_body_words not in (None, "") else None
     except (TypeError, ValueError):
         raise PenlikeError(
             f"pause is a number of seconds and min_body_words a whole number, got "
             f"pause={pause!r}, min_body_words={min_body_words!r}"
         ) from None
-    if wait < 0:
-        raise PenlikeError(f"pause must not be negative, got {pause!r}")
+    if not math.isfinite(wait) or wait < 0:
+        raise PenlikeError(f"pause must be a finite number of seconds, not negative, got {pause!r}")
     trim = dict(drop_through=drop_through, cut_from=cut_from, drop_lines=drop_lines)
     for name, value in trim.items():
         _pattern(name, value)  # a bad regex fails now, before the first request

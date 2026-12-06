@@ -158,9 +158,14 @@ def screen(
     era_start = parse_date(cutoff)
     dates = {doc["id"]: doc.get("date") for doc in live}
     for doc_id in flagged:  # a detector cannot be right about a text that no model could have written
-        if dates[doc_id] and dates[doc_id] < era_start:
+        try:
+            date = parse_date(dates[doc_id]) if dates[doc_id] else None
+        except PenlikeError:
+            date = None
+        if date and date < era_start:
             findings[doc_id]["note"] = (
-                f"dated {dates[doc_id][:10]}, before the AI era ({era_start[:10]}): "
-                "likely a false positive"
+                f"dated {date[:10]}, before the cutoff {era_start[:10]} (the AI era), when "
+                "no language model could have written it: likely a false positive; "
+                "put it back with: penlike exclude --undo"
             )
     return {"plan": plan, "ran": True, "flagged": flagged, "findings": findings}
