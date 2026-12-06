@@ -22,6 +22,7 @@ from __future__ import annotations
 import functools
 import inspect
 import json
+import re
 import warnings as _warnings
 from collections import Counter
 from collections.abc import Mapping, MutableMapping
@@ -580,6 +581,12 @@ def screen(
         lines.append("nothing was run; repeat with --run to screen the whole corpus")
     if result.get("undated"):
         lines.append(f"{len(result['undated'])} texts have no date and were left in")
+    early = sorted(i for i, found in result["findings"].items() if found.get("note") and i in flagged)
+    if early:
+        lines.append(
+            f"{len(early)} flagged text(s) are dated before the AI era, so likely false "
+            f"positives: {', '.join(early)}"
+        )
     if tier in ("cheap", "heavy"):
         lines.append(
             "a detector accuses some human writing and misses some machine writing; "
@@ -1386,6 +1393,9 @@ def batches(
 
     The files go under the data root (``work/<model>/``), never into a project
     folder. Each holds ``size`` texts with their ids, so that a note can cite them.
+    This run's old batch files (``<register>-batch-NNN.md``; every register's when no
+    ``register`` is given) are replaced; any other file in that folder (a URL list, a
+    note, another register's batches) is left alone.
     """
     store = _store(model, data_dir=data_dir, files=files)
     members = [d for d in _live(store.read_docs()) if not register or d.get("register") == register]
@@ -1393,7 +1403,10 @@ def batches(
         raise PenlikeError("no texts to batch; build the model, or check the register name")
     members.sort(key=lambda d: (d.get("register") or "", d.get("date") or ""))
     prefix = f"work/{store.name}/"
-    for key in [k for k in store.files if k.startswith(prefix)]:
+    own = re.compile(  # this run's own batch files, directly in the folder: nothing else
+        rf"^{re.escape(prefix)}{re.escape(register) if register else '[^/]+'}-batch-\d{{3,}}\.md$"
+    )
+    for key in [k for k in store.files if own.match(k)]:
         del store.files[key]
     written = []
     for index in range(0, len(members), size):

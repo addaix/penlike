@@ -28,10 +28,12 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
+import time
 import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from datetime import datetime, timezone
@@ -64,6 +66,8 @@ _PDF_EXTRA = "pip install 'penlike[pdf]'"
 # Query parameters that number the pages of one article (``?currentPage=2``).
 _PAGE_PARAMS = ("currentPage", "page")
 _WEB_TIMEOUT = 30
+#: how many times longer than the page's own article an extraction must be to count as the whole page
+_WHOLE_PAGE_FACTOR = 2
 _DATE_META = ("article:published_time", "datePublished", "DC.date.issued", "date")
 _DEFAULT_SESSIONS_DIR = "~/.claude/projects"
 _GITHUB_PAGE_SIZE = 25
@@ -169,12 +173,83 @@ def _page_date(html: str) -> str | None:
     return None
 
 
-def page_doc(html: str, *, url: str = "", ref: str = "") -> dict[str, Any] | None:
+def _pattern(name: str, value: str | None) -> re.Pattern | None:
+    """``value`` compiled as a multi-line regex; a bad one is an error naming the option."""
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):  # --option values are read as JSON: 2023 is a number
+        raise PenlikeError(f"{name} is a regular expression, written as text; got {value!r}")
+    try:
+        return re.compile(value, re.M)
+    except re.error as error:
+        raise PenlikeError(f"{name} is not a regular expression ({error}): {value!r}") from None
+
+
+def trim_text(
+    text: str,
+    *,
+    drop_through: str | None = None,
+    cut_from: str | None = None,
+    drop_lines: str | None = None,
+) -> str:
+    """Remove what is not the author's: a head, a tail, or lines, each named by a regex.
+
+    ``drop_through`` drops the text up to and including the first match (a reader's
+    question and its attribution that open a page); ``cut_from`` drops the tail from
+    the first match (a book promo, a byline, an edit note); ``drop_lines`` drops every
+    line that matches. A pattern that matches nothing changes nothing.
+
+    >>> trim_text("Q?\\n-- reader\\nThe essay.\\nMore.\\nBuy my book\\nterms", drop_through=r"^-- reader\\n",
+    ...           cut_from=r"^Buy my book", drop_lines=r"^More")
+    'The essay.'
+    """
+    head, tail, lines = (
+        _pattern("drop_through", drop_through),
+        _pattern("cut_from", cut_from),
+        _pattern("drop_lines", drop_lines),
+    )
+    if head and (found := head.search(text)):
+        text = text[found.end() :]
+    if tail and (found := tail.search(text)):
+        text = text[: found.start()]
+    if lines:
+        text = "\n".join(line for line in text.split("\n") if not lines.search(line))
+    return text.strip()
+
+
+def _article_words(html: str) -> int:
+    """Words in the page's own ``<article>``/``<main>`` element (0 when it has none)."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    nodes = [*soup.find_all(["article", "main"]), *soup.find_all(attrs={"role": "main"})]
+    # the largest: a teaser card or a reader's comment is often an <article> of its own
+    return max((len(node.get_text(" ").split()) for node in nodes), default=0)
+
+
+def page_doc(
+    html: str,
+    *,
+    url: str = "",
+    ref: str = "",
+    drop_through: str | None = None,
+    cut_from: str | None = None,
+    drop_lines: str | None = None,
+    min_body_words: int | None = None,
+) -> dict[str, Any] | None:
     """A web page as a document: its main article only, with title and stated date.
 
     Site chrome (navigation, sidebars, footers) is removed by ``citeget``'s
     main-content extraction (the ``web`` extra). The date comes from the page's
     metadata (``article:published_time``, ``<time datetime>``) or is left out.
+
+    ``drop_through``, ``cut_from`` and ``drop_lines`` (regexes, see :func:`trim_text`)
+    remove text that is not the author's. ``min_body_words`` guards against the case
+    where the extractor finds no article and returns the whole page (menus, share
+    buttons, readers' comments): when the page's own ``<article>`` (or ``<main>``)
+    has fewer than that many words and the extracted text is more than twice as long
+    as it, the text is not the article and the page is skipped with a warning
+    (``None``). A page with no such element is never skipped by this check.
     """
     try:
         from citeget.fetch import html_to_markdown, page_title
@@ -182,7 +257,25 @@ def page_doc(html: str, *, url: str = "", ref: str = "") -> dict[str, Any] | Non
         raise PenlikeError(f"reading web pages needs citeget: {_WEB_EXTRA}") from None
     text = html_to_markdown(html, source_url=url, content="main", include_links=False)
     text = re.sub(r"^\s*<!--.*?-->\s*", "", text, flags=re.S)  # citeget's provenance line
+    if min_body_words:
+        article = _article_words(html)
+        if article and article < min_body_words and len(text.split()) > _WHOLE_PAGE_FACTOR * article:
+            warnings.warn(
+                f"{url or ref or 'page'}: the main-article extraction looks like the whole "
+                f"page (menus, comments) and its own article has under {min_body_words} "
+                "words. Skipped.",
+                stacklevel=3,
+            )
+            return None
+    before = text.strip()
+    text = trim_text(text, drop_through=drop_through, cut_from=cut_from, drop_lines=drop_lines)
     if not text.strip():
+        if before:
+            warnings.warn(
+                f"{url or ref or 'page'}: drop_through / cut_from / drop_lines removed "
+                "all of its text. Skipped.",
+                stacklevel=3,
+            )
         return None
     doc = {
         "text": text,
@@ -288,11 +381,45 @@ def _join_pages(docs: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         }
 
 
+_REFUSED = re.compile(
+    r"(?i)connection (?:was )?(?:refused|reset|aborted)|reset by peer|remote end closed|RemoteDisconnected"
+)
+
+
+def _refusal(error: Exception, url: str) -> str | None:
+    """A plain sentence when ``error`` is the site turning us away (not retried), else ``None``.
+
+    A mistyped domain, an expired certificate or a timeout are not refusals and get
+    the generic message.
+    """
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    if status == 429:
+        return (
+            f"{url}: the site says too many requests (429). Wait, and gather again "
+            "with --option pause=5 (seconds between pages). Skipped."
+        )
+    if status == 403:
+        return f"{url}: the site refused the request (403). It is not retried: use other pages. Skipped."
+    refused = isinstance(error, (ConnectionRefusedError, ConnectionResetError))
+    if refused or _REFUSED.search(f"{type(error).__name__} {error}"):
+        return (
+            f"{url}: the site refused the connection. It is not retried: it may block "
+            "fetchers for a while, so use other pages or try later. Skipped."
+        )
+    return None
+
+
 def web(
     *refs: str,
     join_pages: bool = False,
     timeout: int = _WEB_TIMEOUT,
     get: Callable[[str], str | None] | None = None,
+    pause: float = 0,
+    drop_through: str | None = None,
+    cut_from: str | None = None,
+    drop_lines: str | None = None,
+    min_body_words: int | None = None,
+    sleep: Callable[[float], Any] = time.sleep,
     **_: Any,
 ) -> Iterator[dict[str, Any]]:
     """Published web pages, by URL or from files listing URLs: the main article of each.
@@ -301,23 +428,53 @@ def web(
     the page states one; the ``web`` extra). ``join_pages`` (``--option
     join_pages=true``) joins consecutive pages of one article (URLs differing only
     in ``currentPage`` or ``page``) into one text. A page that cannot be fetched
-    is skipped with a warning. ``get`` replaces the fetcher (``url -> html``).
+    is skipped with a warning; a site that refuses the connection is said so, once
+    per page and never retried. ``get`` replaces the fetcher (``url -> html``).
+
+    Options (``--option name=value``), all off by default:
+
+    - ``pause``: seconds to wait between pages (a site that answers 429 to quick runs).
+    - ``drop_through``, ``cut_from``, ``drop_lines``: regexes that remove text that is
+      not the author's (see :func:`trim_text`).
+    - ``min_body_words``: skip a page whose extraction looks like the whole page
+      (see :func:`page_doc`).
     """
     try:
         seconds = float(timeout)
     except (TypeError, ValueError):
         raise PenlikeError(f"timeout must be a number of seconds, got {timeout!r}") from None
+    try:
+        wait = float(pause)
+        if isinstance(min_body_words, bool) or (
+            isinstance(min_body_words, float) and not min_body_words.is_integer()
+        ):
+            raise ValueError
+        words = int(min_body_words) if min_body_words not in (None, "") else None
+    except (TypeError, ValueError):
+        raise PenlikeError(
+            f"pause is a number of seconds and min_body_words a whole number, got "
+            f"pause={pause!r}, min_body_words={min_body_words!r}"
+        ) from None
+    if not math.isfinite(wait) or wait < 0:
+        raise PenlikeError(f"pause must be a finite number of seconds, not negative, got {pause!r}")
+    trim = dict(drop_through=drop_through, cut_from=cut_from, drop_lines=drop_lines)
+    for name, value in trim.items():
+        _pattern(name, value)  # a bad regex fails now, before the first request
     fetch = get or (lambda url: _fetch_html(url, timeout=seconds))
 
     def pages() -> Iterator[dict[str, Any]]:
+        first = True
         for url in _urls(refs):
+            if wait and not first:
+                sleep(wait)
+            first = False
             try:
                 html = fetch(url)
-                doc = None if html is None else page_doc(html, url=url)
+                doc = None if html is None else page_doc(html, url=url, min_body_words=words, **trim)
             except PenlikeError:
                 raise
             except Exception as error:  # one bad page must not end the whole gather
-                warnings.warn(f"{url}: not read ({error}). Skipped.", stacklevel=3)
+                warnings.warn(_refusal(error, url) or f"{url}: not read ({error}). Skipped.", stacklevel=3)
                 continue
             if html is None:
                 warnings.warn(f"{url}: not an HTML page. Skipped.", stacklevel=3)

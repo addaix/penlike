@@ -345,7 +345,7 @@ def test_web_skips_a_dead_link_and_rejects_a_bad_ref(tmp_path):
     def broken(url):
         raise OSError("connection refused")
 
-    with pytest.warns(UserWarning, match="not read"):
+    with pytest.warns(UserWarning, match="refused the connection"):  # said plainly, not retried
         assert list(sourcers.web("https://example.org/gone", get=broken)) == []
     with pytest.raises(penlike.base.PenlikeError, match="neither a URL"):
         list(sourcers.web(str(tmp_path / "missing.txt"), get=broken))
@@ -516,3 +516,190 @@ def test_history_warns_when_config2py_is_missing(tmp_path, monkeypatch):
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # nothing read, so nothing to warn about
         assert list(sourcers.history(empty)) == []
+
+
+# --- web sourcer options, from the live run of #8 (saved HTML, no network) ---------
+
+
+def _wordy(n, word="sentence"):
+    return " ".join([f"A {word} of the essay."] * n)
+
+
+def test_trim_text_drops_head_tail_and_lines_and_rejects_a_bad_regex():
+    text = "Reader asks?\n-- Pat\nThe essay.\nShare this\nMore of it.\nBuy my book\nterms apply"
+    assert sourcers.trim_text(text, drop_through=r"^-- .*\n") == (
+        "The essay.\nShare this\nMore of it.\nBuy my book\nterms apply"
+    )
+    assert sourcers.trim_text(text, cut_from=r"^Buy my book").endswith("More of it.")
+    assert "Share this" not in sourcers.trim_text(text, drop_lines=r"^Share")
+    assert sourcers.trim_text(text, drop_through=r"no such text") == text  # no match, no change
+    with pytest.raises(penlike.base.PenlikeError, match="cut_from is not a regular expression"):
+        sourcers.trim_text(text, cut_from="(")
+
+
+def test_web_trims_each_page_with_the_options(tmp_path):
+    pytest.importorskip("citeget")
+    body = f"Pat asks why?<br>-- Pat<br>{_wordy(30)}<br>Buy my book now.<br>Prize draw terms."
+    page = _page("Essay", body)
+    (doc,) = sourcers.web(
+        "https://example.org/a",
+        get={"https://example.org/a": page}.get,
+        drop_through=r"-- Pat\s*",
+        cut_from=r"Buy my book",
+    )
+    assert doc["text"].count("A sentence of the essay.") == 30
+    assert "Pat asks" not in doc["text"] and "Prize draw" not in doc["text"]
+
+
+def test_web_options_are_checked_before_the_first_request():
+    pytest.importorskip("citeget")
+    for bad, match in (
+        ({"drop_lines": "["}, "drop_lines is not a regular expression"),
+        ({"cut_from": 2023}, "cut_from is a regular expression, written as text"),
+        ({"drop_through": [1]}, "drop_through is a regular expression"),
+        ({"pause": "soon"}, "pause"),
+        ({"pause": "-1"}, "not negative"),
+        ({"pause": "nan"}, "finite"),
+        ({"pause": "inf"}, "finite"),
+        ({"min_body_words": True}, "min_body_words"),
+        ({"min_body_words": 1.7}, "min_body_words"),
+    ):
+        with pytest.raises(penlike.base.PenlikeError, match=match):
+            list(sourcers.web("https://example.org/a", get={}.get, **bad))
+
+
+def test_gather_passes_option_strings_to_the_web_sourcer():
+    pytest.importorskip("citeget")
+    files = {}
+    penlike.new("t-opt", kind="corpus", basis="public", files=files)
+    pages = {"https://example.org/a": _page("Essay", "Top line.<br>" + _wordy(30) + "<br>Buy my book.")}
+    sourcer = functools.partial(sourcers.web, get=pages.get)
+    penlike.gather("t-opt", sourcer, ["https://example.org/a"], option=["cut_from=Buy my book", "pause=0"], files=files)
+    (doc,) = penlike.ModelStore("t-opt", files=files).read_docs()
+    assert "Buy my book" not in doc["text"] and "Top line" in doc["text"]
+    with pytest.raises(penlike.base.PenlikeError, match="written as text"):
+        penlike.gather("t-opt", sourcer, ["https://example.org/a"], option=["cut_from=2023"], files=files)
+
+
+def test_trimming_away_all_the_text_warns():
+    pytest.importorskip("citeget")
+    with pytest.warns(UserWarning, match="removed all of its text"):
+        assert sourcers.page_doc(_page("E", _wordy(30)), url="https://example.org/a", drop_through=r"[\s\S]*") is None
+
+
+def test_web_pauses_between_pages_but_not_before_the_first():
+    pytest.importorskip("citeget")
+    pages = {f"https://example.org/{n}": _page(f"P{n}", _wordy(30)) for n in range(3)}
+    naps = []
+    docs = list(sourcers.web(*pages, get=pages.get, pause="2.5", sleep=naps.append))
+    assert len(docs) == 3 and naps == [2.5, 2.5]
+    naps.clear()
+    list(sourcers.web(*pages, get=pages.get, sleep=naps.append))
+    assert naps == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [ConnectionResetError("reset by peer"), ConnectionRefusedError(), OSError("Connection aborted.", "RemoteDisconnected")],
+)
+def test_web_says_when_a_site_refuses_and_does_not_retry_variants(error):
+    pytest.importorskip("citeget")
+
+    def refuse(url):
+        raise error
+
+    with pytest.warns(UserWarning, match="refused the connection"):
+        assert list(sourcers.web("https://example.org/a", get=refuse)) == []
+
+
+@pytest.mark.parametrize(
+    "error", [OSError("Name or service not known"), TimeoutError("timed out"), OSError("certificate verify failed")]
+)
+def test_a_mistyped_domain_or_bad_certificate_is_not_called_a_refusal(error):
+    pytest.importorskip("citeget")
+
+    def broken(url):
+        raise error
+
+    with pytest.warns(UserWarning, match="not read") as record:
+        list(sourcers.web("https://example.org/a", get=broken))
+    assert "refused" not in str(record[0].message)
+
+
+def test_web_says_403_is_a_refusal():
+    pytest.importorskip("citeget")
+
+    class Forbidden(Exception):
+        response = type("R", (), {"status_code": 403})()
+
+    def forbidden(url):
+        raise Forbidden("403")
+
+    with pytest.warns(UserWarning, match="refused the request \\(403\\)"):
+        list(sourcers.web("https://example.org/a", get=forbidden))
+
+
+def test_web_says_when_a_site_refuses_and_does_not_retry():
+    pytest.importorskip("citeget")
+    calls = []
+
+    def refuse(url):
+        calls.append(url)
+        raise ConnectionResetError("reset by peer")
+
+    with pytest.warns(UserWarning, match="refused the connection") as record:
+        assert list(sourcers.web("https://example.org/a", get=refuse)) == []
+    assert calls == ["https://example.org/a"] and "not retried" in str(record[0].message)
+
+
+def test_web_names_the_pause_option_on_a_429():
+    pytest.importorskip("citeget")
+
+    class TooMany(Exception):
+        response = type("R", (), {"status_code": 429})()
+
+    def limited(url):
+        raise TooMany("429")
+
+    with pytest.warns(UserWarning, match="pause=5"):
+        assert list(sourcers.web("https://example.org/a", get=limited)) == []
+
+
+def _whole_page(article_words):
+    """A page whose 'main' extraction falls back to the whole page: menus, a short article, comments."""
+    menu = "".join(f"<li><a href='/{n}'>Menu entry {n} of the site</a></li>" for n in range(40))
+    comments = "".join(f"<p>Reader {n} says something at length about it.</p>" for n in range(40))
+    return (
+        f"<html><head><title>Post</title></head><body><ul>{menu}</ul>"
+        f"<div><p>Skip to content</p></div><div>{comments}</div>"
+        f"<article><p>{_wordy(article_words)}</p></article></body></html>"
+    )
+
+
+def test_min_body_words_skips_a_page_whose_main_text_is_the_whole_page():
+    pytest.importorskip("citeget")
+    page = _whole_page(3)
+    assert sourcers.page_doc(page, url="https://example.org/p") is not None  # off by default
+    with pytest.warns(UserWarning, match="looks like the whole page"):
+        assert sourcers.page_doc(page, url="https://example.org/p", min_body_words=50) is None
+
+
+def test_min_body_words_keeps_a_real_article():
+    pytest.importorskip("citeget")
+    page = _page("Essay", _wordy(80))
+    assert sourcers.page_doc(page, url="https://example.org/p", min_body_words=50) is not None
+
+
+def test_min_body_words_uses_the_largest_article_not_the_first():
+    pytest.importorskip("citeget")
+    page = (
+        "<html><head><title>Essay</title></head><body><article><p>Related: a teaser.</p></article>"
+        f"<main><p>{_wordy(300)}</p></main></body></html>"
+    )
+    assert sourcers.page_doc(page, url="https://example.org/p", min_body_words=50) is not None
+
+
+def test_min_body_words_never_skips_a_page_with_no_article_element():
+    pytest.importorskip("citeget")
+    page = f"<html><head><title>Essay</title></head><body><div><p>{_wordy(10)}</p></div></body></html>"
+    assert sourcers.page_doc(page, url="https://example.org/p", min_body_words=500) is not None
