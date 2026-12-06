@@ -157,7 +157,9 @@ def screen(
     flagged = [doc_id for doc_id, found in findings.items() if found.get("label") == _FLAGGED_LABEL]
     era_start = parse_date(cutoff)
     dates = {doc["id"]: doc.get("date") for doc in live}
-    for doc_id in flagged:  # a detector cannot be right about a text that no model could have written
+    for (
+        doc_id
+    ) in flagged:  # a detector cannot be right about a text that no model could have written
         try:
             date = parse_date(dates[doc_id]) if dates[doc_id] else None
         except PenlikeError:

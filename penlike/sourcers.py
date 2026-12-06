@@ -259,7 +259,11 @@ def page_doc(
     text = re.sub(r"^\s*<!--.*?-->\s*", "", text, flags=re.S)  # citeget's provenance line
     if min_body_words:
         article = _article_words(html)
-        if article and article < min_body_words and len(text.split()) > _WHOLE_PAGE_FACTOR * article:
+        if (
+            article
+            and article < min_body_words
+            and len(text.split()) > _WHOLE_PAGE_FACTOR * article
+        ):
             warnings.warn(
                 f"{url or ref or 'page'}: the main-article extraction looks like the whole "
                 f"page (menus, comments) and its own article has under {min_body_words} "
@@ -470,11 +474,15 @@ def web(
             first = False
             try:
                 html = fetch(url)
-                doc = None if html is None else page_doc(html, url=url, min_body_words=words, **trim)
+                doc = (
+                    None if html is None else page_doc(html, url=url, min_body_words=words, **trim)
+                )
             except PenlikeError:
                 raise
             except Exception as error:  # one bad page must not end the whole gather
-                warnings.warn(_refusal(error, url) or f"{url}: not read ({error}). Skipped.", stacklevel=3)
+                warnings.warn(
+                    _refusal(error, url) or f"{url}: not read ({error}). Skipped.", stacklevel=3
+                )
                 continue
             if html is None:
                 warnings.warn(f"{url}: not an HTML page. Skipped.", stacklevel=3)

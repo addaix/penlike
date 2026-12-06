@@ -581,7 +581,9 @@ def screen(
         lines.append("nothing was run; repeat with --run to screen the whole corpus")
     if result.get("undated"):
         lines.append(f"{len(result['undated'])} texts have no date and were left in")
-    early = sorted(i for i, found in result["findings"].items() if found.get("note") and i in flagged)
+    early = sorted(
+        i for i, found in result["findings"].items() if found.get("note") and i in flagged
+    )
     if early:
         lines.append(
             f"{len(early)} flagged text(s) are dated before the AI era, so likely false "
