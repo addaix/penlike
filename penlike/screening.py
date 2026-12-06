@@ -155,4 +155,12 @@ def screen(
 
     findings = {doc["id"]: dict(gauge(doc["text"])) for doc in live}
     flagged = [doc_id for doc_id, found in findings.items() if found.get("label") == _FLAGGED_LABEL]
+    era_start = parse_date(cutoff)
+    dates = {doc["id"]: doc.get("date") for doc in live}
+    for doc_id in flagged:  # a detector cannot be right about a text that no model could have written
+        if dates[doc_id] and dates[doc_id] < era_start:
+            findings[doc_id]["note"] = (
+                f"dated {dates[doc_id][:10]}, before the AI era ({era_start[:10]}): "
+                "likely a false positive"
+            )
     return {"plan": plan, "ran": True, "flagged": flagged, "findings": findings}

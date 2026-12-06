@@ -68,6 +68,8 @@ A model of a published author (`penlike new t-pg --kind corpus --basis public`) 
 - **Where to take texts from.** The author's own site first, then the original publication, or its copy on `web.archive.org` when the original is gone. Avoid aggregators and reposts: they add chrome, cut paragraphs, and often re-edit.
 - **The cutoff still applies.** Use texts published before 2023 (`--until 2023-01-01`). A page is dated only when its metadata states a date (`article:published_time`, `<time datetime>`); an undated page is dropped by `--until`, so check the dry-run counts and add a dated `jsonl` line by hand if the date is known from elsewhere.
 - **Articles split over pages.** `--option join_pages=true` joins consecutive URLs that differ only in `currentPage` or `page` into one text. List the pages in order.
+- **Text that is not the author's.** `--option drop_through=<regex>` drops the head through the first match (a reader's question and its attribution), `cut_from=<regex>` drops the tail from the first match (a book promo, a byline, an edit note), `drop_lines=<regex>` drops matching lines. `--option min_body_words=N` skips, with a warning, a page whose extraction looks like the whole page (menus, comments) because its own `<article>` has fewer than N words.
+- **Rate limits and refusals.** A site that answers 429 needs `--option pause=5` (seconds between pages). A site that refuses the connection is said so and never retried: use other pages or try later; do not work around a refusal.
 - **PDFs.** Only the text layer is read. A scan has none: penlike warns and skips it, and it needs OCR first.
 - **The texts stay in the data folder.** They are read into the model's store, never into a repository or a published document.
 

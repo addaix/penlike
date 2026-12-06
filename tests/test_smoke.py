@@ -297,3 +297,27 @@ def test_hard_wrapped_lines_are_one_sentence():
         "| a | b |",
         "# Head",
     ]
+
+
+def test_batches_remove_only_old_batch_files(model):
+    store = penlike.ModelStore("quinn", files=model)
+    store.files["work/quinn/urls.txt"] = "https://example.org/a\n"  # someone else's file in the folder
+    store.files["work/quinn/all-batch-099.md"] = "old"
+    penlike.batches("quinn", files=model)
+    assert store.files["work/quinn/urls.txt"] == "https://example.org/a\n"
+    assert store.files.get("work/quinn/all-batch-099.md") != "old"
+    assert any(k.endswith("all-batch-001.md") for k in store.files)
+
+
+def test_a_flagged_text_dated_before_the_ai_era_carries_a_false_positive_note():
+    from penlike.screening import screen
+
+    docs = [
+        {"id": "old", "date": "2012-05-06T00:00:00+00:00", "text": "x", "words": 1},
+        {"id": "new", "date": "2024-05-06T00:00:00+00:00", "text": "y", "words": 1},
+        {"id": "undated", "text": "z", "words": 1},
+    ]
+    ran = screen(docs, tier="cheap", run=True, gauge=lambda text: {"label": "leans-machine"})
+    assert set(ran["flagged"]) == {"old", "new", "undated"}
+    assert "before the AI era" in ran["findings"]["old"]["note"] and "false positive" in ran["findings"]["old"]["note"]
+    assert "note" not in ran["findings"]["new"] and "note" not in ran["findings"]["undated"]
