@@ -214,4 +214,4 @@ Build a model of your own writing, or of an author who agreed to it. Do not pres
 
 ## Research
 
-The design follows a review of the literature on stylometry, style imitation with language models, and register: [misc/docs/research_report.md](misc/docs/research_report.md). The design record is [misc/docs/design.md](misc/docs/design.md).
+The design follows a review of the literature on stylometry, style imitation with language models, and register: [misc/docs/research_report.md](). The design record is [misc/docs/design.md]().
