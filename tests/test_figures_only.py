@@ -89,3 +89,15 @@ def test_an_error_names_no_model_and_no_register(files, request_):
         penlike.brief(files=files, figures_only=True, **request_)
     assert not [n for n in (*NAMES, "email.one", "nobody") if n in str(said.value).lower()]
     assert said.value.__cause__ is None and said.value.__suppress_context__
+
+
+@pytest.mark.parametrize(
+    "damage", ["{not json: Zorblatt", '["Zorblatt"]', '{"scalars": "Zorblatt"}']
+)
+def test_a_damaged_profile_gives_the_same_error_and_no_detail(files, damage):
+    for key in [k for k in files if "/profiles/" in k]:
+        files[key] = damage.encode() if isinstance(files[key], bytes) else damage
+    with pytest.raises(PenlikeError) as said:
+        penlike.brief(files=files, figures_only=True, channel="email")
+    assert "no figures to give" in str(said.value) and "orblatt" not in str(said.value)
+    assert said.value.__suppress_context__

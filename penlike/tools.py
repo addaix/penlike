@@ -1693,26 +1693,28 @@ def _figures_brief(*, data_dir: Any, files: Any, **request: Any) -> dict:
         else:
             store = _store(chosen["model"], data_dir=data_dir, files=files)
             profile = store.read_profile(chosen["register"]) or {}
-    except PenlikeError:  # its message lists models and registers by name
+        profile = {key: profile[key] for key in _FIGURES if key in profile}
+        figures = render_profile(profile, differences=profile.get("differences"))
+        provisional = bool(profile.get("provisional"))
+    except Exception:  # any message or traceback names models, registers, paths or values
         raise PenlikeError(
             "no figures to give for this request. The author can see why with the same "
             "command without --figures-only"
         ) from None
-    profile = {key: profile[key] for key in _FIGURES if key in profile}
     guess = chosen["how"] in ("fallback", "channel")
     parts = [
         "# How this author writes, in figures",
         "No example, note, greeting or name is given here: they are private to the author.",
         *(["The kind of writing was guessed, so hold to these loosely."] if guess else []),
         "",
-        render_profile(profile, differences=profile.get("differences")),
+        figures,
         "",
         _RESPONSIBLE_USE,
     ]
     return {
         "ok": True,
         "summary": "figures only",
-        "provisional": bool(profile.get("provisional")),
+        "provisional": provisional,
         "text": "\n".join(parts),
     }
 
