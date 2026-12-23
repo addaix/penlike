@@ -60,8 +60,10 @@ Do not write from a `fallback` brief without telling the user that the register 
 `penlike models` marks a blend and lists its sources. Use it like any model; three things differ in its brief:
 
 - **Figures** are weighted averages. The section "Where the sources are too far apart to average" lists the ones that describe nobody: follow one source's figure there, the heaviest unless the user says otherwise, and leave what `check` then reports about it.
-- **Notes** come from each source, unmerged. Read them against each other. When two contradict, the one that comes first in the brief wins.
+- **Notes** come from each source, unmerged. Read them against each other. When two sourced observations contradict, the one that comes first in the brief wins. A hypothesis (a note without a source) never wins over an observation, whatever the weight of its source.
 - **Examples** name their author. Take from each what its source is there for, and never carry a sentence from one into the text.
+
+The brief names any source with too few texts to count in the figures or the check; tell the user. It ends with the condition each source's basis sets. All of them hold at once: a public source in the blend does not lift what a consenting author asked for.
 
 `--style` may name one register per source: `--style me:email.one+house-style:document`. Copy it from the brief's last section for the check. When you hand over, say that the text is in a blend, of which models and in what parts, and which conflicts you settled.
 

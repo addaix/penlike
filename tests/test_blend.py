@@ -168,6 +168,7 @@ def test_conflicting_notes_are_kept_attributed_and_ordered(files):
     heavy, light = text.index("### From essayist (general), 67%"), text.index("### From quinn")
     assert heavy < text.index("Joins clauses") < light < text.index("Never uses a semicolon")
     assert "the one that comes first here wins" in text
+    assert "A hypothesis never wins over an observation" in text
     # A choice recorded on the blend itself comes before both.
     penlike.note("mix", "Semicolons are fine here.", source="the user", files=files)
     text = penlike.brief(like="mix", files=files)["text"]
@@ -241,7 +242,9 @@ def test_routing_is_per_source_and_the_brief_says_what_is_a_guess(files):
 
 def test_a_pinned_register_is_not_moved_by_a_style(files):
     penlike.blend("mix", PINNED, files=files)
-    assert penlike.route(like="mix", channel="email", audience="many", files=files)["how"] == "named"
+    assert (
+        penlike.route(like="mix", channel="email", audience="many", files=files)["how"] == "named"
+    )
     for style in ("email.many", "quinn:email.many"):
         with pytest.raises(PenlikeError, match="names no register"):
             penlike.route(like="mix", style=style, files=files)
@@ -256,25 +259,30 @@ def test_the_check_measures_against_the_blend(files):
     assert levels and all("the blend's" in d["message"] for d in levels)
     assert all("essayist:document" in d["message"] for d in levels)
     assert found["function_word_distance"] is None
-    assert set(found["function_word_distance_by_source"]) == {"quinn:email.one", "essayist:document"}
+    assert set(found["function_word_distance_by_source"]) == {
+        "quinn:email.one",
+        "essayist:document",
+    }
     assert found["function_word_distance_by_source"]["essayist:document"]["value"] > 0
 
 
-def test_a_blend_is_held_to_its_strictest_source(files):
-    def basis(name):
-        return penlike.show(name, files=files)["model"]["basis"]
-
-    penlike.blend("a", ["quinn", "outsider"], files=files)
-    penlike.blend("b", ["quinn", "outsider", "essayist"], files=files)
-    assert (basis("a"), basis("b")) == ("consent", "public")
-    text = penlike.brief(like="b", files=files)["text"]
-    assert "Responsible use:" in text and "quinn: self, outsider: consent, essayist: public" in text
-    assert "strictest, public" in text and "approve before it is sent" not in text
-    # A source with no recorded basis is stricter than any.
+def test_every_source_keeps_its_own_condition(files):
+    penlike.blend("mix", ["quinn", "outsider", "essayist"], files=files)
+    shown = penlike.show("mix", files=files)
+    assert shown["model"]["basis"] == ["self", "consent", "public"]
+    brief = penlike.brief(like="mix", files=files)
+    assert brief["basis"] == ["self", "consent", "public"]
+    for text in (shown["text"], brief["text"]):
+        assert "strictest" not in text
+        assert "they approve what is written" in text  # self
+        assert "agreed to be modelled; keep to what they agreed to" in text  # consent
+        assert "attribute the text to no person" in text  # public
+    assert "Responsible use:" in brief["text"]
     store = penlike.ModelStore("outsider", files=files)
     store.write_model({k: v for k, v in store.read_model().items() if k != "basis"})
-    assert basis("b") is None
-    assert "strictest, not recorded" in penlike.brief(like="b", files=files)["text"]
+    brief = penlike.brief(like="mix", files=files)
+    assert brief["basis"] == ["self", "not recorded", "public"]
+    assert "outsider, not recorded: nobody wrote down" in brief["text"]
 
 
 def test_verbs_that_need_texts_refuse_a_blend(files):
@@ -323,3 +331,167 @@ def test_a_blend_can_be_the_default_and_runs_from_the_command_line(tmp_path):
     assert json.loads(done.stdout)["model"] == "mix", done.stderr
     refused = _run("build", "mix", data_dir=data)
     assert refused.returncode != 0 and "is a blend" in refused.stderr
+
+
+def test_another_broken_model_never_blocks_a_removal(files):
+    penlike.blend("mix", PINNED, files=files)
+    files["models/half/model.json"] = '{"name": "half", "ki'
+    files["models/Odd Name/model.json"] = "{}"
+    files["models/listed/model.json"] = "[]"
+    planned = penlike.remove("essayist", files=files)
+    assert planned["used_by"] == ["mix"]
+    assert planned["unread"] == ["Odd Name", "half", "listed"]
+    assert "could not read" in planned["summary"] and "half" in planned["summary"]
+    penlike.remove("essayist", yes=True, files=files)
+    assert not penlike.ModelStore("essayist", files=files).exists()
+    done = penlike.remove("half", yes=True, files=files)  # the broken one can go as well
+    assert done["unread"] == ["Odd Name", "listed"] and "models/half/model.json" not in files
+
+
+@pytest.fixture
+def thin(files, tmp_path):
+    """The built models, and two more of three texts each: too few to check against."""
+    for name, seed in (("sparse", 5), ("scant", 6)):
+        docs = [d for d in fictional_corpus(seed=seed) if d.get("to") == [FRIEND]]
+        _make(name, docs[:3], files=files, tmp_path=tmp_path)
+    return files
+
+
+FORMAL = " ".join(["The committee reviewed the proposed schedule and approved it at length."] * 9)
+
+
+def test_a_thin_source_does_not_silence_the_check(thin):
+    penlike.blend("two", ["quinn:email.one", "sparse"], files=thin)
+    found = penlike.check(FORMAL, like="two", files=thin)
+    assert not found["ok"] and "words per sentence" in found["text"]
+    penlike.blend("mix", ["quinn:email.one", "sparse", "essayist"], files=thin)
+    alone = penlike.blend("pair", PINNED, files=thin)
+    assert alone["ok"]
+    found = penlike.check(FORMAL, like="mix", files=thin)
+    assert not found["ok"] and found["unchecked"] == ["sparse:email.one"]
+    assert "sparse:email.one (3)" in found["text"]
+    # What is left is the blend of the sources that have enough, in the same proportions.
+    pair = penlike.check(FORMAL, like="pair", files=thin)
+    levels = [[(d["feature"], d["usual"]) for d in c["discrepancies"]] for c in (found, pair)]
+    assert levels[0] == levels[1] and levels[0]
+    assert set(pair["warnings"]) < set(found["warnings"])
+    brief = penlike.brief(like="mix", files=thin)
+    assert (
+        "too few texts, so not counted" in brief["text"] and "sparse:email.one (3)" in brief["text"]
+    )
+    assert any(
+        d["author"] == "sparse:email.one"
+        for d in penlike.exemplars(like="mix", files=thin)["exemplars"]
+    )
+
+
+def test_a_check_that_checked_nothing_does_not_pass(thin):
+    penlike.blend("mix", ["sparse", "scant"], files=thin)
+    found = penlike.check(FORMAL, like="mix", files=thin)
+    assert found["ok"] is False and found["discrepancies"] == []
+    assert found["unchecked"] == ["sparse:email.one", "scant:email.one"]
+    assert "not checked: no source has enough texts" in found["text"]
+    assert "nothing measurable differs" not in found["text"]
+    assert "not checked" in found["summary"]
+
+
+def test_no_signature_is_lent_by_an_example(files, tmp_path):
+    bodies = [d["text"] for d in fictional_corpus() if d.get("to") == [FRIEND]]
+    bodies = [text.partition("\n\nCheers")[0] for text in bodies]
+    endings = ("Best regards,\nRowan Vale\nHarbour Office", "Cheers, Rowan", "Rowan Vale")
+    docs = [
+        {"text": f"{body}\n\n{endings[i % 3]}", "channel": "email", "to": [FRIEND], "is_self": True}
+        for i, body in enumerate(bodies)
+    ]
+    _make("rowan", docs, files=files, tmp_path=tmp_path)
+    assert "Rowan" in penlike.brief(like="rowan", n=20, files=files)["text"]
+    penlike.blend("mix", ["rowan:email.one=5", "essayist"], files=files)
+    text = penlike.brief(like="mix", n=20, files=files)["text"]
+    assert text.count("<example") > 10 and "Best regards," in text
+    for name in ("Rowan", "Vale", "Harbour Office", "rowan vale"):
+        assert name not in text
+    draft = "Hi Mira,\n\nthat works.\n\nCheers, Rowan"
+    kinds = {d["feature"] for d in penlike.check(draft, like="mix", files=files)["discrepancies"]}
+    assert "signoff" not in kinds
+
+
+def test_weights_far_apart_are_not_rounded_away(files):
+    penlike.blend("mix", ["quinn:email.one=100000", "essayist:document=1"], files=files)
+    brief = penlike.brief(like="mix", files=files)
+    assert ">99% quinn:email.one, <1% essayist:document" in brief["text"]
+    assert brief["sources"][1]["weight"] == pytest.approx(1 / 100001)
+    assert penlike.check(FORMAL, like="mix", files=files)["discrepancies"]
+
+
+@pytest.mark.parametrize("weights", [("1e308", "1e308"), ("1e308", "1e-300")])
+def test_weights_that_do_not_add_up_are_refused(files, weights):
+    with pytest.raises(PenlikeError, match="add up"):
+        penlike.blend("mix", [f"quinn={weights[0]}", f"essayist={weights[1]}"], files=files)
+    assert not penlike.ModelStore("mix", files=files).exists()
+
+
+def test_every_part_of_a_style_must_be_used(files):
+    penlike.blend("free", ["quinn", "essayist"], files=files)
+    penlike.blend("mix", PINNED, files=files)
+    for name in ("free", "mix"):
+        for extra in ("quinn:typo", "quinn:email.many", "quinn:email.one"):
+            style = f"quinn:email.one+{extra}+essayist:document"
+            with pytest.raises(PenlikeError, match="names no register"):
+                penlike.route(like=name, style=style, files=files)
+
+
+def test_a_hypothesis_never_outranks_an_observation(files):
+    penlike.note("quinn", "Perhaps avoids semicolons.", files=files)
+    penlike.note("essayist", "Joins clauses with semicolons.", source="doc:2", files=files)
+    penlike.blend("mix", ["quinn:email.one=9", "essayist:document"], files=files)
+    text = penlike.brief(like="mix", files=files)["text"]
+    assert "Where two observations contradict" in text
+    assert "A hypothesis never wins over an observation, whichever source it is from" in text
+    from importlib.resources import files as resources
+
+    skill = resources("penlike.data").joinpath("skills/penlike/SKILL.md").read_text("utf-8")
+    assert "never wins over an observation" in skill
+
+
+def test_the_description_of_a_source_register_is_in_the_brief(files):
+    penlike.register_edit("quinn", "email.one", description="quick mail to Mira", files=files)
+    penlike.blend("mix", ["essayist", "quinn:email.one"], files=files)
+    lines = penlike.brief(like="mix", files=files)["text"].split("\n")
+    at = lines.index("  quick mail to Mira")
+    assert lines[at - 1].startswith("- 50% quinn, register email.one")
+
+
+def test_theirs_to_approve_only_when_there_is_one_author(files, tmp_path):
+    docs = fictional_corpus(seed=9)
+    _make("other", docs, files=files, tmp_path=tmp_path, me=["rowan@example.org"])
+    _make("again", docs, files=files, tmp_path=tmp_path, me=["Quinn@example.org", "q"])
+    _make("nameless", docs, files=files, tmp_path=tmp_path)
+
+    def last_words(*sources):
+        penlike.blend("mix", list(sources), files=files)
+        return penlike.brief(like="mix", files=files)["text"].split("</example>")[-1]
+
+    assert "theirs to approve" in last_words("quinn:email.one", "quinn:email.many")
+    assert "theirs to approve" in last_words("quinn", "again")
+    for stranger in ("other", "nameless"):
+        text = last_words("quinn", stranger)
+        assert "theirs to approve" not in text and "Responsible use:" in text
+
+
+def test_an_unbuilt_source_is_refused_when_the_blend_is_made(files):
+    penlike.new("empty", files=files)
+    with pytest.raises(PenlikeError, match="cannot blend 'empty' yet.*penlike build empty"):
+        penlike.blend("mix", ["quinn", "empty"], files=files)
+    assert not penlike.ModelStore("mix", files=files).exists()
+
+
+def test_a_new_model_under_an_old_name_is_not_adopted(files, tmp_path):
+    penlike.blend("mix", ["quinn", "essayist"], files=files)
+    penlike.remove("essayist", yes=True, files=files)
+    _make("essayist", fictional_corpus(seed=4), files=files, tmp_path=tmp_path)
+    with pytest.raises(PenlikeError, match="'essayist' is not the one the blend was made from"):
+        penlike.brief(like="mix", files=files)
+    shown = penlike.show("mix", files=files)
+    assert not shown["ok"] and shown["model"]["basis"] == ["self", "unknown"]
+    penlike.blend("mix", ["quinn", "essayist"], files=files)  # accepted on purpose
+    assert penlike.brief(like="mix", files=files)["ok"]

@@ -31,6 +31,8 @@ __all__ = [
     "SCALAR_FEATURES",
     "measure",
     "sentences_of",
+    "signoff_form",
+    "unsigned",
     "words_of",
 ]
 
@@ -227,6 +229,50 @@ def _signoff(lines: list[str]) -> tuple[str, str]:
         if len(lines) > 2:
             return "", last
     return "", ""
+
+
+_SIGNED_LINE_RE = re.compile(r"([,!.–—-]\s*)[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?)*\s*$")
+
+
+_NAME_RE = re.compile(r"[–—]?\s*[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?){0,3}")
+
+
+def signoff_form(line: str) -> str:
+    """A closing line with the name that signs it masked, as greetings are.
+
+    >>> signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")
+    ('Best, <name>', 'Best Regards,')
+    """
+    return _SIGNED_LINE_RE.sub(r"\1<name>", line)
+
+
+def unsigned(text: str) -> str:
+    r"""A text without the signature at its end; the closing formula stays.
+
+    By rule, over the last four lines: what follows a closing formula goes when it starts
+    with a short line, and so does a name on the formula's own line or alone at the end.
+    A name anywhere else in the text stays.
+
+    >>> unsigned("It works.\n\nBest regards,\nQuinn Avery\nHarbour Office")
+    'It works.\n\nBest regards,'
+    >>> unsigned("It works.\n\nCheers, Quinn"), unsigned("Thanks!\nThe rest will follow on Monday.")
+    ('It works.\n\nCheers,', 'Thanks!\nThe rest will follow on Monday.')
+    """
+    lines = text.rstrip().split("\n")
+    filled = [i for i, line in enumerate(lines) if line.strip()]
+    for index in filled[-4:]:
+        line = lines[index].strip()
+        if len(line.split()) > 5 or not _SIGNOFF_RE.match(line):
+            continue
+        after = [lines[i].strip() for i in filled if i > index]
+        signed = not after or _NAME_RE.fullmatch(after[0])
+        if not signed and (len(after[0].split()) > 4 or after[0][-1] in ".!?"):
+            return text  # a sentence follows, so the text goes on
+        kept = _SIGNED_LINE_RE.sub(lambda m: m.group(1).rstrip(), lines[index])
+        return "\n".join([*lines[:index], kept]).rstrip()
+    if _NAME_RE.fullmatch(lines[-1].strip()) and len(filled) > 2:
+        return "\n".join(lines[:-1]).rstrip()
+    return text
 
 
 def measure(text: str) -> dict[str, Any]:

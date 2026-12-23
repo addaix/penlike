@@ -28,7 +28,7 @@ import json
 import re
 import warnings as _warnings
 from collections import Counter
-from collections.abc import Iterable, Mapping, MutableMapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -45,9 +45,11 @@ from penlike.blending import (
     shares,
     source_name,
     split_count,
+    uncounted_lines,
     write_style,
 )
 from penlike.features import measure as _measure
+from penlike.features import unsigned
 from penlike.profile import (
     blend_profiles,
     build_norm,
@@ -55,6 +57,7 @@ from penlike.profile import (
     norm_is_current,
     plain_number,
     show_figure,
+    show_share,
     compare,
     contrast,
     render_profile,
@@ -86,12 +89,20 @@ KINDS = {
     "group": "several authors who share a style (a team, a sector, a house style); everyone's texts are kept",
     "corpus": "any set of texts, with or without known authors or readers",
 }
-#: On what basis the texts may be used to imitate their author, the loosest first: a
-#: blend is held to the last one found among its sources.
+#: On what basis the texts may be used to imitate their author.
 BASES = {
     "self": "the model is of the person building it",
     "consent": "the author agreed to be modelled",
     "public": "a published style or corpus, imitated as a style and not attributed to a person",
+}
+#: What each basis asks of a text written in a blend. They are different conditions, not
+#: degrees of one, so none stands in for another and a blend keeps every one it has.
+_CONDITIONS = {
+    "self": "the model is of the person who built it; they approve what is written with their style",
+    "consent": "the author agreed to be modelled; keep to what they agreed to, and ask them "
+    "before going beyond it",
+    "public": "a published style; imitate it as a style and attribute the text to no person",
+    "not recorded": "nobody wrote down why this author may be imitated; ask before using the text",
 }
 #: Arguments that belong to the host, not to a caller on a remote surface: where the
 #: data lives, and ``situate``, which loads a function from a module or a file.
@@ -182,6 +193,11 @@ def _source_store(source: Mapping[str, Any], *, data_dir: Any, files: Any) -> Mo
             f"{store.name!r} is itself a blend ({describe_recipe(_recipe(store))}); name its "
             "sources instead"
         )
+    if "created" in source and source["created"] != store.read_model().get("created"):
+        raise PenlikeError(
+            f"the model now named {store.name!r} is not the one the blend was made from; that "
+            "one was removed. To blend the new one, write the recipe again with: penlike blend"
+        )
     return store
 
 
@@ -265,7 +281,8 @@ def new(
             "description": description,
             "basis": basis,
             "me": [m.lower() for m in (me or [])],
-            "created": _now(),
+            # Fine enough to tell this model from another made later under its name.
+            "created": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
             "n_docs": 0,
             "gathered": [],
         }
@@ -310,6 +327,11 @@ def blend(
     recipe = [parse_source(spec) for spec in sources]
     for source in recipe:
         origin = _source_store(source, data_dir=data_dir, files=files)
+        try:
+            _built(origin)
+        except PenlikeError as error:
+            raise PenlikeError(f"cannot blend {origin.name!r} yet: {error}") from None
+        source["created"] = origin.read_model().get("created")
         if source["register"]:
             source["register"] = _registers.route(
                 origin.read_registers(), (), style=source["register"]
@@ -328,6 +350,7 @@ def blend(
                 f"{name!r} is given twice; each time must name a different register, "
                 f"as in {name}:email.one"
             )
+    described = describe_recipe(recipe)  # refuses weights that do not add up
     meta = store.read_model()
     store.write_model(
         {
@@ -339,7 +362,7 @@ def blend(
             "changed": _now(),
         }
     )
-    summary = f"{'changed' if before else 'made'} the blend {model!r}: {describe_recipe(recipe)}"
+    summary = f"{'changed' if before else 'made'} the blend {model!r}: {described}"
     if before:
         summary += f" (was {describe_recipe(before)})"
     return {
@@ -401,36 +424,53 @@ def _show_blend(store: ModelStore, *, data_dir: Any, files: Any) -> dict:
         lines.append(meta["description"])
     found = []
     for source, share in zip(recipe, shares(recipe)):
+        basis = problem = None
         try:
             origin = _source_store(source, data_dir=data_dir, files=files)
-            basis = origin.read_model().get("basis")
+            basis = _basis(origin.read_model())
             _built(origin)
-            problem = None
         except PenlikeError as error:
             problem = str(error)
-            basis = ModelStore(source["model"], data_dir=data_dir, files=files).read_model()
-            basis = basis.get("basis")
-        found.append({**source, "share": round(share, 4), "basis": basis, "problem": problem})
-        lines.append(f"  {share:.0%} {source_name(source)}, basis: {basis or 'not recorded'}")
+        found.append({**source, "share": share, "basis": basis, "problem": problem})
+        lines.append(
+            f"  {show_share(share)} {source_name(source)}, basis: "
+            + (f"{basis} ({_CONDITIONS[basis]})" if basis else "unknown")
+        )
         if problem:
             lines.append(f"      cannot be used: {problem}")
-    basis = _strictest(s["basis"] for s in found)
-    lines.append(f"held to the strictest basis: {basis or 'not recorded'}")
+    bases = list(dict.fromkeys(s["basis"] or "unknown" for s in found))
+    lines.append(f"basis of the blend: {', '.join(bases)}. Every source's condition holds")
     return {
         "ok": not any(s["problem"] for s in found),
         "summary": f"{store.name}: a blend of {describe_recipe(recipe)}",
-        "model": {**meta, "basis": basis},
+        "model": {**meta, "basis": bases},
         "sources": found,
         "registers": {},
         "text": "\n".join(lines),
     }
 
 
-def _strictest(bases: Iterable[str | None]) -> str | None:
-    """The strictest of several bases; one that is missing or unknown is stricter than any."""
-    order = list(BASES)
-    found = max(bases, key=lambda b: order.index(b) if b in order else len(order))
-    return found if found in order else None
+def _basis(meta: Mapping[str, Any]) -> str:
+    """The basis a model records, or that it records none."""
+    return meta["basis"] if meta.get("basis") in BASES else "not recorded"
+
+
+def _blends_using(store: ModelStore) -> tuple[list[str], list[str]]:
+    """The blends that have this model as a source, and the models that could not be read.
+
+    A removal asks this for its report only, so whatever is wrong with another model (a
+    half-written file, a folder with an impossible name) is reported and stops nothing.
+    """
+    using, unread = [], []
+    for name in model_names(files=store.files):
+        if name == store.name:
+            continue
+        try:
+            if store.name in {s["model"] for s in _recipe(ModelStore(name, files=store.files))}:
+                using.append(name)
+        except Exception:  # any fault of any other model, for the reason above
+            unread.append(name)
+    return using, unread
 
 
 @host_mutating
@@ -447,7 +487,8 @@ def remove(
     stopped halfway can be repeated. Any other file in its work folder is listed under
     ``left`` and never deleted. Hidden files, such as an editor's backups, are neither
     deleted nor listed. The blends made from the model are listed under ``used_by``: they
-    stay, and cannot be used without it.
+    stay, and cannot be used without it. A model that cannot be read is listed under
+    ``unread``, since it may be one of them.
     """
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
@@ -457,13 +498,11 @@ def remove(
     if files is None:
         left = [str(_data_dir(data_dir) / key) for key in left]
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
-    used_by = [
-        name
-        for name in model_names(files=store.files)
-        if model in {s["model"] for s in _recipe(ModelStore(name, files=store.files))}
-    ]
+    used_by, unread = _blends_using(store)
     if used_by:
         note += f"; blends that cannot be used without it: {', '.join(used_by)}"
+    if unread:
+        note += f"; could not read, so not checked for blends of it: {', '.join(unread)}"
     if not yes:
         summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
         return {
@@ -473,6 +512,7 @@ def remove(
             "files": keys,
             "left": left,
             "used_by": used_by,
+            "unread": unread,
             "text": "\n".join([summary, *keys]),
         }
     current = settings(data_dir=data_dir, files=files)
@@ -485,6 +525,7 @@ def remove(
         "summary": f"deleted {model!r} ({len(keys)} files){note}",
         "left": left,
         "used_by": used_by,
+        "unread": unread,
     }
 
 
@@ -1353,7 +1394,7 @@ def _route_blend(
 ) -> dict:
     recipe = _recipe(store)
     named = read_style(style, [s["model"] for s in recipe])
-    unused = set(named or ())
+    unused = list(named or ())
     taken = False
     parts = []
     for source, share in zip(recipe, shares(recipe)):
@@ -1363,9 +1404,11 @@ def _route_blend(
             records, _ = _built(origin)
             wanted = source["register"]
             if named:
-                own = [(m, r) for m, r in named if m == name and (not wanted or r == wanted)]
-                unused -= set(own)
-                wanted = wanted or (own[0][1] if own else None)
+                # Each source takes one pair; whatever is left at the end is an error.
+                own = [(m, r) for m, r in unused if m == name and (not wanted or r == wanted)]
+                if own:
+                    unused.remove(own[0])
+                    wanted = own[0][1]
             elif style and not wanted and _registers.has_style(records, style):
                 wanted, taken = style, True
             chosen = _registers.route(records, origin.read_docs(), style=wanted, **situation)
@@ -1377,7 +1420,14 @@ def _route_blend(
                 )
         except PenlikeError as error:
             raise PenlikeError(f"the blend {store.name!r} cannot use {name!r}: {error}") from None
-        parts.append({"model": name, "weight": round(share, 4), **chosen})
+        parts.append(
+            {
+                "model": name,
+                "weight": share,
+                "description": records[chosen["register"]].get("description") or "",
+                **chosen,
+            }
+        )
     if unused or (style and not named and not taken):
         raise PenlikeError(
             f"the style {style!r} names no register that the blend {store.name!r} "
@@ -1386,7 +1436,8 @@ def _route_blend(
     register = write_style([(p["model"], p["register"]) for p in parts])
     how = max((p["how"] for p in parts), key=_HOW.index)
     lines = [
-        f"{p['weight']:.0%} {p['model']}:{p['register']} ({p['how']}): {p['reason']}" for p in parts
+        f"{show_share(p['weight'])} {p['model']}:{p['register']} ({p['how']}): {p['reason']}"
+        for p in parts
     ]
     return {
         "ok": True,
@@ -1430,7 +1481,8 @@ def exemplars(
     ``words`` prefers examples near the length of what is to be written. A register
     of long texts gives up to three excerpts of about ``words`` words instead:
     whole paragraphs from the middle of a text, labelled with the text's id. A blend
-    shares ``n`` out by weight, and every example names the source it is by.
+    shares ``n`` out by weight, and every example names the source it is by and has the
+    signature at its end removed.
     """
     chosen = route(
         like=like,
@@ -1479,7 +1531,7 @@ def _blend_exemplars(
             data_dir=data_dir, files=files,
         )  # fmt: skip
         author = f"{part['model']}:{part['register']}"
-        shown += [{**d, "author": author} for d in found["exemplars"]]
+        shown += [{**d, "text": unsigned(d["text"]), "author": author} for d in found["exemplars"]]
     return {
         "ok": bool(shown),
         "summary": f"{len(shown)} examples from {chosen['register']}",
@@ -1616,13 +1668,14 @@ def _blend_brief(
     store = _store(chosen["model"], data_dir=data_dir, files=files, blends=True)
     profile, parts = _blend_profile(chosen, data_dir=data_dir, files=files)
     found = _blend_exemplars(chosen, n=n, situation=situation, data_dir=data_dir, files=files)
-    warnings = conflict_lines(profile)
+    conflicts, uncounted = conflict_lines(profile), uncounted_lines(profile)
     routed = chosen["sources"]
     lines = [
         f"# Writing in the blend {store.name}: {describe_recipe(_recipe(store))}",
         "A blend of the styles below. None of their authors writes exactly this way.",
         *(
-            f"- {p['weight']:.0%} {p['model']}, register {p['register']}, by {p['how']}: {p['reason']}."
+            f"- {show_share(p['weight'])} {p['model']}, register {p['register']}, by {p['how']}: "
+            f"{p['reason']}." + (f"\n  {p['description']}" if p["description"] else "")
             for p in routed
         ),
     ]
@@ -1637,14 +1690,17 @@ def _blend_brief(
             + ". Name one with --style, or fix it in the recipe as <model>:<register>."
         )
     lines += ["", "## The blend, measured", render_profile(profile)]
-    if warnings:
+    if uncounted:
+        lines += ["", *(f"Note: {line}." for line in uncounted)]
+    if conflicts:
         lines += [
             "",
             "## Where the sources are too far apart to average",
             "Do not aim between them: choose one source's figure and keep to it through the text. "
             "The check will report it; leave that one, and say which source you followed.",
-            *(f"- {line}" for line in warnings),
+            *(f"- {line}" for line in conflicts),
         ]
+    origins = [origin.read_model() for _, origin, _ in parts]
     lines += ["", *_blend_note_lines(store, parts, profile["sources"])]
     lines += [
         "## Examples, each by the source it names",
@@ -1652,7 +1708,7 @@ def _blend_brief(
         "",
         *_check_lines(store.name, chosen["register"]),
         "",
-        *_blend_use_lines([origin.read_model() for _, origin, _ in parts]),
+        *_blend_use_lines(origins),
     ]
     return {
         "ok": True,
@@ -1662,7 +1718,8 @@ def _blend_brief(
         "how": chosen["how"],
         "provisional": profile["provisional"],
         "sources": profile["sources"],
-        "warnings": warnings,
+        "basis": list(dict.fromkeys(_basis(meta) for meta in origins)),
+        "warnings": [*conflicts, *uncounted],
         "text": "\n".join(lines),
     }
 
@@ -1683,13 +1740,16 @@ def _blend_note_lines(
             text = origin.read_notes(scope).strip()
             if text and (origin.name, scope) not in seen:
                 seen.add((origin.name, scope))
-                blocks.append(f"### From {origin.name} ({scope}), {source['weight']:.0%}\n{text}")
+                part = show_share(source["weight"])
+                blocks.append(f"### From {origin.name} ({scope}), {part}\n{text}")
     if not blocks:
         return []
     return [
         "## Notes",
-        "Notes are rules in prose and were not merged. Where two contradict each other, the one "
-        "that comes first here wins, and you tell the user which note you set aside. Record a "
+        "Notes are rules in prose and were not merged. Where two observations contradict each "
+        "other, the one that comes first here wins, and you tell the user which you set aside. A "
+        "hypothesis never wins over an observation, whichever source it is from and wherever it "
+        "stands: do not act on it alone. Record a "
         f'choice that should last: penlike note {store.name} "..." --source <who decided>',
         "",
         "\n\n".join(blocks),
@@ -1698,21 +1758,26 @@ def _blend_note_lines(
 
 
 def _blend_use_lines(origins: Sequence[Mapping[str, Any]]) -> list[str]:
-    """On what basis a blend may be used: never more freely than its strictest source."""
-    if all(m.get("basis") == "self" and m.get("kind") == "person" for m in origins):
+    """On what basis a blend may be used: every source's condition, each one kept.
+
+    The result is an author's own only when every source is that one author: the same
+    model, or models that share one of the author's addresses.
+    """
+    by_name = {m["name"]: m for m in origins}
+    own = all(m.get("basis") == "self" and m.get("kind") == "person" for m in origins)
+    if own and (len(by_name) == 1 or set.intersection(*(set(m.get("me") or ()) for m in origins))):
         return [
             "This is a blend of an author's own styles. What is written with it is theirs to "
             "approve before it is sent."
         ]
-    basis = _strictest(m.get("basis") for m in origins)
-    grounds = {m["name"]: m.get("basis") or "not recorded" for m in origins}
     return [
         _RESPONSIBLE_USE,
-        "Basis of each source: "
-        + ", ".join(f"{name}: {ground}" for name, ground in grounds.items())
-        + f". The blend is held to the strictest, {basis or 'not recorded'}"
-        + (f" ({BASES[basis]})" if basis else "")
-        + ". Do not present the result as the writing of any of its sources.",
+        "Do not present the result as the writing of any of its sources. Each source has its "
+        "own condition, and all of them hold:",
+        *(
+            f"- {name}, {_basis(meta)}: {_CONDITIONS[_basis(meta)]}."
+            for name, meta in by_name.items()
+        ),
     ]
 
 
@@ -1762,7 +1827,8 @@ def check(
     matches; it does not mean the draft would pass for the author's.
 
     Against a blend, the discrepancies are from the weighted averages, and the
-    function-word distance is given to each source on its own.
+    function-word distance is given to each source on its own. A source with too few
+    texts is not checked against and is named; when that is all of them, ``ok`` is false.
     """
     if not text or not text.strip():
         raise PenlikeError("there is no draft to check: the text is empty")
@@ -1825,13 +1891,19 @@ def _blend_check(
         name: compare(measured, profile, norm=_built(store)[1])["function_word_distance"]
         for name, store, profile in parts
     }
-    found, warnings = result["discrepancies"], conflict_lines(blended)
-    recipe = ", ".join(f"{s['weight']:.0%} {s['source']}" for s in blended["sources"])
+    found, conflicts, uncounted = (
+        result["discrepancies"], conflict_lines(blended), uncounted_lines(blended)
+    )  # fmt: skip
+    unchecked = blended["uncounted"]["figures"]["sources"]
+    checked = len(unchecked) < len(parts)
+    recipe = ", ".join(f"{show_share(s['weight'])} {s['source']}" for s in blended["sources"])
     lines = [f"checked against the blend {chosen['model']}: {recipe} ({chosen['how']})"]
-    lines += [f"- {d['message']}" for d in found] or ["nothing measurable differs from the blend"]
-    if warnings:
-        conflicts = blended["conflicts"]
-        labels = [c["label"] for c in [*conflicts["figures"], *conflicts["habits"]]]
+    lines += [f"- {d['message']}" for d in found]
+    if checked and not found:
+        lines.append("nothing measurable differs from the blend")
+    lines += [f"{'warning' if checked else 'not checked'}: {line}" for line in uncounted]
+    if conflicts:
+        labels = [c["label"] for group in blended["conflicts"].values() for c in group]
         lines.append(
             "warning: the sources are too far apart to average on: "
             + "; ".join(labels)
@@ -1841,14 +1913,16 @@ def _blend_check(
     if result["provisional"]:
         lines.append("a source rests on little text, so these figures are rough")
     return {
-        "ok": not found,
-        "summary": f"{len(found)} discrepancies against the blend {chosen['model']}",
+        "ok": checked and not found,
+        "summary": f"{len(found)} discrepancies against the blend {chosen['model']}"
+        + ("" if checked else "; its figures were not checked, for want of texts"),
         "model": chosen["model"],
         "register": chosen["register"],
         **result,
         "function_word_distance_by_source": distances,
         "sources": blended["sources"],
-        "warnings": warnings,
+        "unchecked": unchecked,
+        "warnings": [*conflicts, *uncounted],
         "text": "\n".join(lines),
     }
 

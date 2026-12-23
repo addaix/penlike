@@ -29,7 +29,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
-from penlike.features import FUNCTION_WORDS, PRESENCE_FEATURES, SCALAR_FEATURES
+from penlike.features import (
+    FUNCTION_WORDS,
+    PRESENCE_FEATURES,
+    SCALAR_FEATURES,
+    signoff_form,
+    words_of,
+)
 
 __all__ = [
     "DISTANCE",
@@ -46,6 +52,7 @@ __all__ = [
     "render_profile",
     "show_by_source",
     "show_figure",
+    "show_share",
     "style_vector",
     "vector_distance",
 ]
@@ -336,16 +343,20 @@ def blend_profiles(
     ``sources`` holds ``(label, share, profile)``, the shares summing to one. Averages
     and shares of texts are combined as weighted means, and each keeps the figures it
     came from. The spread is the sources' own (pooled by weight), not the distance
-    between them, so a blend is checked as strictly as its sources are. Every ``n`` is
-    the smallest of the sources', so a figure is trusted only when it rests on enough
-    text in each.
+    between them, so a blend is checked as strictly as its sources are.
+
+    A source with too few texts to be checked against on its own is left out of the
+    averages, rather than making them unusable, and is named in ``uncounted`` (for
+    ``figures`` and for ``habits``, which need more texts). When no source has enough,
+    all are averaged, and every ``n`` stays below what :func:`compare` asks for.
 
     What cannot be averaged is kept with its source's name: greetings, closing formulas
     and recurring word sequences. ``conflicts`` lists where the average describes
     nobody: a ``figure`` outside the usual range (one spread) of every source, and a
     ``habit`` that one source almost always has and another almost never. What only makes
     sense against one author's own texts (the function-word distance, the contrast with
-    their other registers) is left out, and so are signatures: a blend is nobody's name.
+    their other registers) is left out. So are signatures, and the names in closing
+    formulas and word sequences: a blend is nobody's name.
 
     >>> def of(mean):
     ...     stats = {"mean": mean, "sd": 1.0, "median": mean, "n": 20}
@@ -358,8 +369,12 @@ def blend_profiles(
     ['sentence_len_mean']
     """
 
+    def average(pairs: Sequence[tuple[float, float]]) -> float:
+        top = max(w for w, _ in pairs)  # so that very small weights lose no digits
+        return sum(w / top * v for w, v in pairs) / sum(w / top for w, _ in pairs)
+
     def mean_of(pairs: Sequence[tuple[float, float]]) -> float:
-        return round(sum(w * v for w, v in pairs) / sum(w for w, _ in pairs), 4)
+        return round(average(pairs), 4)
 
     scalars: dict[str, dict[str, Any]] = {}
     figures = []
@@ -371,14 +386,10 @@ def blend_profiles(
         ]
         if not having:
             continue
+        having = [h for h in having if h[2]["n"] >= _MIN_DOCS_FOR_SPREAD] or having
         combined = {
             "mean": mean_of([(w, stats["mean"]) for _, w, stats in having]),
-            "sd": round(
-                math.sqrt(
-                    sum(w * st["sd"] ** 2 for _, w, st in having) / sum(w for _, w, _ in having)
-                ),
-                4,
-            ),
+            "sd": round(math.sqrt(average([(w, st["sd"] ** 2) for _, w, st in having])), 4),
             "median": mean_of([(w, stats["median"]) for _, w, stats in having]),
             "n": min(stats["n"] for *_, stats in having),
             "by_source": {label: stats["mean"] for label, _, stats in having},
@@ -398,13 +409,14 @@ def blend_profiles(
                 }
             )
 
-    n_docs = min(p.get("n_docs", 0) for *_, p in sources)
+    enough = [s for s in sources if s[2].get("n_docs", 0) >= _MIN_DOCS_FOR_HABIT] or sources
+    n_docs = min(p.get("n_docs", 0) for *_, p in enough)
     presence, presence_by_source, habits = {}, {}, []
     for name in PRESENCE_FEATURES:
-        shares = {label: p["presence"][name] for label, _, p in sources if p.get("presence")}
+        shares = {label: p["presence"][name] for label, _, p in enough if p.get("presence")}
         if not shares:
             continue
-        presence[name] = mean_of([(w, shares[label]) for label, w, _ in sources if label in shares])
+        presence[name] = mean_of([(w, shares[label]) for label, w, _ in enough if label in shares])
         presence_by_source[name] = shares
         if (
             n_docs >= _MIN_DOCS_FOR_HABIT
@@ -419,19 +431,32 @@ def blend_profiles(
         rank: Counter[str] = Counter()
         whose: dict[str, list[str]] = {}
         for label, weight, profile in sources:
+            names = {w for f, _ in profile.get("signatures") or [] for w in words_of(f)}
             for form, seen in profile.get(key) or []:
+                if key == "signoffs":
+                    form = signoff_form(form)
+                elif key == "phrases" and names & set(form.split()):
+                    continue
                 count[form] += seen
                 rank[form] += weight * seen / max(profile.get("n_docs", 0), 1)
-                whose.setdefault(form, []).append(label)
+                if label not in whose.setdefault(form, []):
+                    whose[form].append(label)
         ordered = sorted(count, key=lambda form: (-rank[form], form))
         return [[form, count[form]] for form in ordered], whose
 
     kept = {key: forms(key) for key in ("greetings", "signoffs", "phrases")}
+    thin = [
+        label
+        for label, _, p in sources
+        if all(st["n"] < _MIN_DOCS_FOR_SPREAD for st in p.get("scalars", {}).values())
+    ]
+    few = [label for label, _, p in sources if p.get("n_docs", 0) < _MIN_DOCS_FOR_HABIT]
     return {
         "sources": [
             {
                 "source": label,
-                "weight": round(weight, 4),
+                "weight": weight,
+                "counted": label not in thin or len(thin) == len(sources),
                 "n_docs": p.get("n_docs", 0),
                 "n_words": p.get("n_words", 0),
                 "provisional": bool(p.get("provisional")),
@@ -447,6 +472,10 @@ def blend_profiles(
         **{key: found for key, (found, _) in kept.items()},
         "whose": {key: whose for key, (_, whose) in kept.items()},
         "conflicts": {"figures": figures, "habits": habits},
+        "uncounted": {
+            "figures": {"needs": _MIN_DOCS_FOR_SPREAD, "sources": thin},
+            "habits": {"needs": _MIN_DOCS_FOR_HABIT, "sources": few},
+        },
     }
 
 
@@ -583,6 +612,17 @@ def show_figure(name: str, value: float) -> str:
 _show = show_figure
 
 
+def show_share(share: float) -> str:
+    """A source's part of a blend, never rounded to nothing or to the whole.
+
+    >>> show_share(0.667), show_share(0.00001), show_share(0.99999)
+    ('67%', '<1%', '>99%')
+    """
+    if 0 < share < 0.005:
+        return "<1%"
+    return ">99%" if 0.995 <= share < 1 else f"{share:.0%}"
+
+
 def show_by_source(name: str, values: Mapping[str, float]) -> str:
     """One figure of each source of a blend, in the order the sources were given.
 
@@ -672,6 +712,8 @@ def compare(
             )
     for key, label in (("greeting", "greeting"), ("signoff", "closing formula")):
         form, known = measured.get(key), [f for f, _ in profile.get(f"{key}s", [])]
+        if blended and form and key == "signoff":
+            form = signoff_form(form)
         if form and known and form not in known:
             discrepancies.append(
                 {
@@ -721,8 +763,9 @@ def render_profile(
     basis = f"Measured on {n_docs} texts, {n_words} words."
     if profile.get("sources"):
         basis = "Weighted averages of: " + "; ".join(
-            f"{s['source']}, {s['weight']:.0%} ({s['n_docs']} texts, {s['n_words']} words"
-            + (", provisional: rough figures)" if s["provisional"] else ")")
+            f"{s['source']}, {show_share(s['weight'])} ({s['n_docs']} texts, {s['n_words']} words"
+            + (", provisional: rough figures" if s["provisional"] else "")
+            + (")" if s["counted"] else "; too few texts, so not counted)")
             for s in profile["sources"]
         )
     elif profile.get("provisional"):

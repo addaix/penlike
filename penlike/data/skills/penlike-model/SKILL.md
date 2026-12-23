@@ -151,9 +151,9 @@ penlike brief --like warm-docs --channel document
 1. Ask what each source should bring, and set the weights from that. They count relative to each other. To change them, run `blend` again with the same name.
 2. Name a register (`model:register`) when a source should always lend the same one. Otherwise each source is routed by the situation, and a source that never wrote in it gives a guess.
 3. Read the brief before handing the blend over. If it lists figures too far apart to average, tell the user: closer registers or a clearly heavier source fix it, a finer weight does not.
-4. When two sources' notes contradict each other, ask the user which holds, and record it on the blend: `penlike note warm-docs "Contractions are fine, even in reference pages." --source "the user"`. Notes on the blend come before its sources' notes.
+4. When two sources' notes contradict each other, ask the user which holds, and record it on the blend: `penlike note warm-docs "Contractions are fine, even in reference pages." --source "the user"`. Give `--source`, or the note is only a hypothesis. Notes on the blend come before its sources' notes.
 
-Blending someone's style into another is still imitating them. The blend is held to the strictest basis among its sources; make one only from models whose basis allows it. A blend saves only its recipe: it follows its sources when they are rebuilt, and stops working when one is removed (`remove` lists the blends that need a model).
+Blending someone's style into another is still imitating them. Every source's basis keeps its own condition, and all of them hold for the blend; make one only from models whose basis allows it. A blend saves only its recipe: it follows its sources when they are rebuilt, and stops working when one is removed, even if another model takes its name (`remove` lists the blends that need a model).
 
 ## 8. Inspect and delete
 

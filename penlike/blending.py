@@ -27,7 +27,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from penlike.base import PenlikeError, check_name
-from penlike.profile import show_by_source, show_figure
+from penlike.profile import show_by_source, show_figure, show_share
 
 __all__ = [
     "BLEND",
@@ -38,6 +38,7 @@ __all__ = [
     "shares",
     "source_name",
     "split_count",
+    "uncounted_lines",
     "write_style",
 ]
 
@@ -78,9 +79,20 @@ def source_name(source: Mapping[str, Any]) -> str:
 
 
 def shares(sources: Sequence[Mapping[str, Any]]) -> list[float]:
-    """The weights as parts of one, whatever they sum to."""
+    """The weights as parts of one, whatever they sum to. Never rounded: rounding is for display.
+
+    >>> shares([parse_source("ada=1e308"), parse_source("grace=1e308")])
+    Traceback (most recent call last):
+        ...
+    penlike.base.PenlikeError: the weights are too large, or too far apart, to add up; use ...
+    """
     total = sum(s["weight"] for s in sources)
-    return [s["weight"] / total for s in sources]
+    found = [s["weight"] / total for s in sources]
+    if not (math.isfinite(total) and all(found)):
+        raise PenlikeError(
+            "the weights are too large, or too far apart, to add up; use small numbers, as in 2 and 1"
+        )
+    return found
 
 
 def describe_recipe(sources: Sequence[Mapping[str, Any]]) -> str:
@@ -89,7 +101,9 @@ def describe_recipe(sources: Sequence[Mapping[str, Any]]) -> str:
     >>> describe_recipe([parse_source("ada=2"), parse_source("grace=2")])
     '50% ada, 50% grace'
     """
-    return ", ".join(f"{share:.0%} {source_name(s)}" for s, share in zip(sources, shares(sources)))
+    return ", ".join(
+        f"{show_share(share)} {source_name(s)}" for s, share in zip(sources, shares(sources))
+    )
 
 
 def write_style(chosen: Sequence[tuple[str, str]]) -> str:
@@ -131,7 +145,7 @@ def split_count(n: int, parts: Sequence[float]) -> list[int]:
 
 def conflict_lines(profile: Mapping[str, Any]) -> list[str]:
     """Where the sources of a blended profile are too far apart for their average to mean anything."""
-    lead = max(profile["sources"], key=lambda s: s["weight"])["source"]
+    weight = {s["source"]: s["weight"] for s in profile["sources"]}
     lines = [
         f"{c['label']}: {show_by_source(c['feature'], c['by_source'])}. The blend's "
         f"{show_figure(c['feature'], c['blend'])} is outside the usual range of every source: "
@@ -140,7 +154,35 @@ def conflict_lines(profile: Mapping[str, Any]) -> list[str]:
     ]
     lines += [
         f"{c['label']}: in {show_by_source(c['feature'], c['by_source'])} of texts. One text "
-        f"either has it or not: follow {lead}, the heaviest source"
+        f"either has it or not: follow {max(c['by_source'], key=weight.__getitem__)}, the "
+        "heaviest of them"
         for c in profile["conflicts"]["habits"]
     ]
+    return lines
+
+
+def uncounted_lines(profile: Mapping[str, Any]) -> list[str]:
+    """Which sources of a blended profile have too few texts to be averaged or checked against."""
+    n_docs = {s["source"]: s["n_docs"] for s in profile["sources"]}
+    figures, habits = profile["uncounted"]["figures"], profile["uncounted"]["habits"]
+
+    def named(labels: Sequence[str]) -> str:
+        return ", ".join(f"{label} ({n_docs[label]})" for label in labels)
+
+    if len(figures["sources"]) == len(n_docs):
+        return [
+            f"no source has enough texts to check a draft against ({figures['needs']} or more): "
+            f"{named(figures['sources'])}. The averages are rough"
+        ]
+    lines = []
+    if figures["sources"]:
+        lines.append(
+            f"too few texts to count ({figures['needs']} or more are needed): "
+            f"{named(figures['sources'])}. The figures and the check rest on the other sources"
+        )
+    if few := [label for label in habits["sources"] if label not in figures["sources"]]:
+        lines.append(
+            f"too few texts to count habits such as greetings or lists ({habits['needs']} or "
+            f"more are needed): {named(few)}"
+        )
     return lines
