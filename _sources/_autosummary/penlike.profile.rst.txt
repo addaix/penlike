@@ -17,6 +17,7 @@ penlike.profile
 
    .. autosummary::
    
+      blend_profiles
       build_profile
       compare
       contrast
@@ -24,7 +25,9 @@ penlike.profile
       norm_is_current
       plain_number
       render_profile
+      show_by_source
       show_figure
+      show_share
       style_vector
       vector_distance
    

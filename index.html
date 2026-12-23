@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="_autosummary/penlike.html">penlike</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.mcp.html">penlike.mcp</a></li>
@@ -98,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#use-texts-written-before-2023">Use texts written before 2023</a></li>
 <li><a class="reference internal" href="#sources">Sources</a></li>
 <li><a class="reference internal" href="#registers">Registers</a></li>
+<li><a class="reference internal" href="#blend-styles">Blend styles</a></li>
 <li><a class="reference internal" href="#one-person-a-group-a-corpus">One person, a group, a corpus</a></li>
 <li><a class="reference internal" href="#screening-for-machine-written-text-optional">Screening for machine-written text (optional)</a></li>
 <li><a class="reference internal" href="#which-author-when-the-guide">Which author, when: the guide</a></li>
@@ -283,6 +285,49 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
+<section id="blend-styles">
+<h2>Blend styles<a class="headerlink" href="#blend-styles" title="Link to this heading">#</a></h2>
+<p>A blend is a mix of two or more models, by weight. Use it wherever one model goes:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">penlike<span class="w"> </span>blend<span class="w"> </span>warm-docs<span class="w"> </span><span class="nv">me</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>house-style<span class="o">=</span><span class="m">1</span><span class="w"> </span>--description<span class="w"> </span><span class="s2">"our docs, a little more like me"</span>
+</span><span data-line="2">penlike<span class="w"> </span>brief<span class="w"> </span>--like<span class="w"> </span>warm-docs<span class="w"> </span>--channel<span class="w"> </span>document
+</span><span data-line="3">penlike<span class="w"> </span>check<span class="w"> </span>draft.md<span class="w"> </span>--like<span class="w"> </span>warm-docs
+</span></pre></div>
+</div>
+<p>Weights count relative to each other: <code class="docutils literal notranslate"><span class="pre">me=2</span> <span class="pre">house-style=1</span></code> is two thirds and one third. <code class="docutils literal notranslate"><span class="pre">me:email.one=2</span></code> keeps a source on one register, and one model can appear twice with two registers. The same command with other weights changes the blend; <code class="docutils literal notranslate"><span class="pre">penlike</span> <span class="pre">remove</span></code> deletes it and leaves its sources alone.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Part of a model</p></th>
+<th class="head"><p>In a blend</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>figures (lengths, rates, habits)</p></td>
+<td><p>averaged by weight, with each source’s own figure next to the average</p></td>
+</tr>
+<tr class="row-odd"><td><p>figures too far apart</p></td>
+<td><p>reported as a warning: the average is a style nobody has, so pick one source’s figure</p></td>
+</tr>
+<tr class="row-even"><td><p>notes</p></td>
+<td><p>not merged: shown whole under their source’s name, heaviest first; that order settles a contradiction between two sourced observations, and a hypothesis never wins over one</p></td>
+</tr>
+<tr class="row-odd"><td><p>greetings, closing formulas, word sequences</p></td>
+<td><p>kept, each with the name of its source; the names that sign them are left out</p></td>
+</tr>
+<tr class="row-even"><td><p>examples</p></td>
+<td><p>shared out by weight, each with the name of its author and without the signature at its end</p></td>
+</tr>
+<tr class="row-odd"><td><p>a source with too few texts</p></td>
+<td><p>left out of the averages and the check, and named; when that is every source, the check does not pass</p></td>
+</tr>
+<tr class="row-even"><td><p>basis</p></td>
+<td><p>every source’s condition holds; none replaces another</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Only the recipe is saved. A blend is worked out from its sources at each use: rebuild a source and the blend follows; remove one and the blend stops with an error that names it, even if another model later takes its name.</p>
+</section>
 <section id="one-person-a-group-a-corpus">
 <h2>One person, a group, a corpus<a class="headerlink" href="#one-person-a-group-a-corpus" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">penlike<span class="w"> </span>new<span class="w"> </span>me
@@ -404,7 +449,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 02:52 UTC from <a href="https://github.com/addaix/penlike/commit/9ecbd16d6942c35726a74eb5a939bedce414348c">9ecbd16</a> (main) · penlike 0.0.10 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 13:12 UTC from <a href="https://github.com/addaix/penlike/commit/d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc">d7f4030</a> (main) · penlike 0.0.11 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -439,7 +484,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="_static/documentation_options.js?v=0c446633"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

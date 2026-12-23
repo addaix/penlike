@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">penlike</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.mcp.html">penlike.mcp</a></li>
@@ -103,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.PenlikeError"><code class="docutils literal notranslate"><span class="pre">PenlikeError</span></code></a></li>
 <li><a class="reference internal" href="#penlike.assign"><code class="docutils literal notranslate"><span class="pre">assign()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.batches"><code class="docutils literal notranslate"><span class="pre">batches()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.blend"><code class="docutils literal notranslate"><span class="pre">blend()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.brief"><code class="docutils literal notranslate"><span class="pre">brief()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
@@ -185,94 +187,97 @@ afterwards.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#penlike.batches" title="penlike.batches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">batches</span></code></a>(model, *[, register, size, ...])</p></td>
 <td><p>Write a register's texts into batch files for reader agents, and return their paths.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.brief" title="penlike.brief"><code class="xref py py-obj docutils literal notranslate"><span class="pre">brief</span></code></a>(*[, like, style, channel, to, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.blend" title="penlike.blend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blend</span></code></a>(model, sources, *[, description, ...])</p></td>
+<td><p>Make a blend of two or more models, or change the weights of one.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.brief" title="penlike.brief"><code class="xref py py-obj docutils literal notranslate"><span class="pre">brief</span></code></a>(*[, like, style, channel, to, ...])</p></td>
 <td><p>Everything needed to write in an author's style, for one piece of writing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.build" title="penlike.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>([model, reference, situate, lam, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.build" title="penlike.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>([model, reference, situate, lam, ...])</p></td>
 <td><p>File every text under a register and measure each register's profile.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.check" title="penlike.check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check</span></code></a>(text, *[, like, style, channel, to, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.check" title="penlike.check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check</span></code></a>(text, *[, like, style, channel, to, ...])</p></td>
 <td><p>Measure a draft against the author's register and list what differs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.data_dir" title="penlike.data_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data_dir</span></code></a>([data_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.data_dir" title="penlike.data_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data_dir</span></code></a>([data_dir])</p></td>
 <td><p>The data root: the argument, else <code class="docutils literal notranslate"><span class="pre">$PENLIKE_DATA_DIR</span></code>, else the user data folder.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.docs" title="penlike.docs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">docs</span></code></a>([model, register, excluded, limit, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.docs" title="penlike.docs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">docs</span></code></a>([model, register, excluded, limit, ...])</p></td>
 <td><p>List a model's texts: id, date, register and the first words.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.exclude" title="penlike.exclude"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exclude</span></code></a>(model, ids, *[, reason, undo, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.exclude" title="penlike.exclude"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exclude</span></code></a>(model, ids, *[, reason, undo, ...])</p></td>
 <td><p>Keep texts out of the model without deleting them, or put them back with <code class="docutils literal notranslate"><span class="pre">undo</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.exemplars" title="penlike.exemplars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exemplars</span></code></a>(*[, like, style, channel, to, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.exemplars" title="penlike.exemplars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exemplars</span></code></a>(*[, like, style, channel, to, ...])</p></td>
 <td><p>Pick texts by the author to show as examples, for the register the request routes to.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.gather" title="penlike.gather"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gather</span></code></a>(model, source[, refs, since, until, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.gather" title="penlike.gather"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gather</span></code></a>(model, source[, refs, since, until, ...])</p></td>
 <td><p>Read texts from a source into a model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.install_skills" title="penlike.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>(*[, target, write])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.install_skills" title="penlike.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>(*[, target, write])</p></td>
 <td><p>Link the skills and agents shipped with penlike into an agent host's folders.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.measure" title="penlike.measure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.measure" title="penlike.measure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure</span></code></a>(text)</p></td>
 <td><p>Measure one text's style, on its own: lengths, punctuation, habits, greeting and closing.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.models" title="penlike.models"><code class="xref py py-obj docutils literal notranslate"><span class="pre">models</span></code></a>(*[, data_dir, files])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.models" title="penlike.models"><code class="xref py py-obj docutils literal notranslate"><span class="pre">models</span></code></a>(*[, data_dir, files])</p></td>
 <td><p>List the models in the store, with what each is a model of.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.new" title="penlike.new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">new</span></code></a>(model, *[, kind, description, basis, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.new" title="penlike.new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">new</span></code></a>(model, *[, kind, description, basis, ...])</p></td>
 <td><p>Make an empty model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.normalize_doc" title="penlike.normalize_doc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_doc</span></code></a>(raw, *[, source])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.normalize_doc" title="penlike.normalize_doc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_doc</span></code></a>(raw, *[, source])</p></td>
 <td><p>Make a well-formed document from whatever a sourcer yielded.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.note" title="penlike.note"><code class="xref py py-obj docutils literal notranslate"><span class="pre">note</span></code></a>(model, text, *[, register, source, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.note" title="penlike.note"><code class="xref py py-obj docutils literal notranslate"><span class="pre">note</span></code></a>(model, text, *[, register, source, ...])</p></td>
 <td><p>Record something about how the author writes that numbers do not capture.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.notes" title="penlike.notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">notes</span></code></a>([model, register, data_dir, files])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.notes" title="penlike.notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">notes</span></code></a>([model, register, data_dir, files])</p></td>
 <td><p>Read the notes on a model: one register's, or all of them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.guide" title="penlike.guide"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guide</span></code></a>(*[, data_dir, files])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.guide" title="penlike.guide"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guide</span></code></a>(*[, data_dir, files])</p></td>
 <td><p>The author-choice guide: which model to write with, in which situation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.guide_add" title="penlike.guide_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guide_add</span></code></a>(text, *[, source, data_dir, files])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.guide_add" title="penlike.guide_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guide_add</span></code></a>(text, *[, source, data_dir, files])</p></td>
 <td><p>Append one dated line to the author-choice guide's log.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.propose" title="penlike.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>([model, lam, min_size, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.propose" title="penlike.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>([model, lam, min_size, ...])</p></td>
 <td><p>Look for registers nobody named yet: groups of texts that are written differently.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.register_add" title="penlike.register_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_add</span></code></a>(model, name, *[, parent, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.register_add" title="penlike.register_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_add</span></code></a>(model, name, *[, parent, ...])</p></td>
 <td><p>Name a register and put texts in it, from a proposal or from a list of text ids.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.register_edit" title="penlike.register_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_edit</span></code></a>(model, register, *[, name, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.register_edit" title="penlike.register_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_edit</span></code></a>(model, register, *[, name, ...])</p></td>
 <td><p>Give a register a display name or a description.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.register_merge" title="penlike.register_merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_merge</span></code></a>(model, register, into, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.register_merge" title="penlike.register_merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_merge</span></code></a>(model, register, into, *[, ...])</p></td>
 <td><p>Merge one register into another, when the two turn out to be written the same way.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.registers" title="penlike.registers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registers</span></code></a>([model, data_dir, files])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.registers" title="penlike.registers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registers</span></code></a>([model, data_dir, files])</p></td>
 <td><p>List a model's registers: how much text each rests on, and what it was named.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.remove" title="penlike.remove"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove</span></code></a>(model, *[, yes, data_dir, files])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.remove" title="penlike.remove"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove</span></code></a>(model, *[, yes, data_dir, files])</p></td>
 <td><p>Delete a model and everything in it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.resolve_sourcer" title="penlike.resolve_sourcer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_sourcer</span></code></a>(source)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.resolve_sourcer" title="penlike.resolve_sourcer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_sourcer</span></code></a>(source)</p></td>
 <td><p>Find the sourcer a name refers to: built-in, <code class="docutils literal notranslate"><span class="pre">module:function</span></code>, or <code class="docutils literal notranslate"><span class="pre">file.py:function</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.route" title="penlike.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(*[, like, style, channel, to, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.route" title="penlike.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(*[, like, style, channel, to, ...])</p></td>
 <td><p>Choose the register for a piece of writing, and say why it was chosen.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.screen" title="penlike.screen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">screen</span></code></a>(model, *[, tier, cutoff, run, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.screen" title="penlike.screen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">screen</span></code></a>(model, *[, tier, cutoff, run, ...])</p></td>
 <td><p>Screen a model's texts for machine-written content.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.show" title="penlike.show"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show</span></code></a>([model, data_dir, files])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.show" title="penlike.show"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show</span></code></a>([model, data_dir, files])</p></td>
 <td><p>Show one model: what it is of, where its texts came from, and its registers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.situate" title="penlike.situate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">situate</span></code></a>(doc)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.situate" title="penlike.situate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">situate</span></code></a>(doc)</p></td>
 <td><p>The situational register of a document, from its metadata alone.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.sources" title="penlike.sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.sources" title="penlike.sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources</span></code></a>()</p></td>
 <td><p>List the built-in sourcers, what each reads, and whether it can run on this machine.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.use" title="penlike.use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">use</span></code></a>(model, *[, data_dir, files])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.use" title="penlike.use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">use</span></code></a>(model, *[, data_dir, files])</p></td>
 <td><p>Make a model the default, the one meant by &quot;write like me&quot;.</p></td>
 </tr>
 </tbody>
@@ -392,12 +397,33 @@ note, another register’s batches) is left alone.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="penlike.blend">
+<span class="sig-prename descclassname"><span class="pre">penlike.</span></span><span class="sig-name descname"><span class="pre">blend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/tools.html#blend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.blend" title="Link to this definition">#</a></dt>
+<dd><p>Make a blend of two or more models, or change the weights of one.</p>
+<p>Each of <code class="docutils literal notranslate"><span class="pre">sources</span></code> is <code class="docutils literal notranslate"><span class="pre">model</span></code>, <code class="docutils literal notranslate"><span class="pre">model=weight</span></code> or <code class="docutils literal notranslate"><span class="pre">model:register=weight</span></code>.
+Weights count relative to each other (<code class="docutils literal notranslate"><span class="pre">me=2</span> <span class="pre">house=1</span></code> is two thirds and one third).
+Naming a register keeps that source on it; otherwise each source is routed by the
+situation, like a model on its own. One model may appear twice, with two registers.</p>
+<p>Only the recipe is saved. The blend is worked out from its sources at each use, so it
+follows them when they are rebuilt. Write with it as with any model:
+<code class="docutils literal notranslate"><span class="pre">brief</span> <span class="pre">--like</span> <span class="pre">&lt;blend&gt;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="penlike.brief">
 <span class="sig-prename descclassname"><span class="pre">penlike.</span></span><span class="sig-name descname"><span class="pre">brief</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">like</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">audience</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reply</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/tools.html#brief"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.brief" title="Link to this definition">#</a></dt>
 <dd><p>Everything needed to write in an author’s style, for one piece of writing.</p>
 <p>Routes the request to a register, then returns that register’s measured
 profile, the notes on it, and examples by the author. Read it before
 drafting; check the draft against the same register afterwards.</p>
+<p>For a blend the figures are averaged by weight, and the notes and examples are
+given source by source, each under its name. <code class="docutils literal notranslate"><span class="pre">warnings</span></code> lists where the sources
+are too far apart for the average to describe anybody.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -430,6 +456,9 @@ Without it each register is contrasted with the author’s other registers.</p>
 be acted on. <code class="docutils literal notranslate"><span class="pre">ok</span></code> is true when nothing differs by more than <code class="docutils literal notranslate"><span class="pre">threshold</span></code> of
 the author’s own spread. Passing the check means the measurable surface
 matches; it does not mean the draft would pass for the author’s.</p>
+<p>Against a blend, the discrepancies are from the weighted averages, and the
+function-word distance is given to each source on its own. A source with too few
+texts is not checked against and is named; when that is all of them, <code class="docutils literal notranslate"><span class="pre">ok</span></code> is false.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -481,7 +510,9 @@ matches; it does not mean the draft would pass for the author’s.</p>
 <p>Texts to the same readers come first, then a spread over readers and dates.
 <code class="docutils literal notranslate"><span class="pre">words</span></code> prefers examples near the length of what is to be written. A register
 of long texts gives up to three excerpts of about <code class="docutils literal notranslate"><span class="pre">words</span></code> words instead:
-whole paragraphs from the middle of a text, labelled with the text’s id.</p>
+whole paragraphs from the middle of a text, labelled with the text’s id. A blend
+shares <code class="docutils literal notranslate"><span class="pre">n</span></code> out by weight, and every example names the source it is by and has the
+signature at its end removed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -619,7 +650,8 @@ are kept under <code class="docutils literal notranslate"><span class="pre">flag
 <p>For example how they open a request, what they explain and what they assume,
 how they disagree. <code class="docutils literal notranslate"><span class="pre">source</span></code> says what the note rests on (text ids, such as
 <code class="docutils literal notranslate"><span class="pre">doc:3f2a...</span></code>); a note without one is filed as a hypothesis. <code class="docutils literal notranslate"><span class="pre">register</span></code> is
-<code class="docutils literal notranslate"><span class="pre">general</span></code> for what holds everywhere.</p>
+<code class="docutils literal notranslate"><span class="pre">general</span></code> for what holds everywhere, and the only one on a blend, where a note
+says how a conflict between the sources was settled.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -707,7 +739,9 @@ the proposal came from.</p>
 <p>The batch files made from its texts (see <code class="docutils literal notranslate"><span class="pre">batches</span></code>) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
 <code class="docutils literal notranslate"><span class="pre">left</span></code> and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed.</p>
+deleted nor listed. The blends made from the model are listed under <code class="docutils literal notranslate"><span class="pre">used_by</span></code>: they
+stay, and cannot be used without it. A model that cannot be read is listed under
+<code class="docutils literal notranslate"><span class="pre">unread</span></code>, since it may be one of them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -740,6 +774,8 @@ deleted nor listed.</p>
 …), whom it is <code class="docutils literal notranslate"><span class="pre">to</span></code>, the <code class="docutils literal notranslate"><span class="pre">audience</span></code> size (one, few, many, public), and
 whether it is a <code class="docutils literal notranslate"><span class="pre">reply</span></code>. With nothing given, the register with the most text
 is returned and marked as a fallback.</p>
+<p>In a blend every source is routed on its own. A <code class="docutils literal notranslate"><span class="pre">style</span></code> applies to the sources
+that have it, and <code class="docutils literal notranslate"><span class="pre">model:register+model:register</span></code> names one for each.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -817,31 +853,34 @@ one key. Any other channel is filed as <code class="docutils literal notranslate
 <tr class="row-odd"><td><p><a class="reference internal" href="penlike.base.html#module-penlike.base" title="penlike.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>The shared vocabulary: the document record, text cleaning, dates and the error type.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="penlike.data.html#module-penlike.data" title="penlike.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="penlike.blending.html#module-penlike.blending" title="penlike.blending"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blending</span></code></a></p></td>
+<td><p>Blends: a recipe that names several models and how much of each to use.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="penlike.data.html#module-penlike.data" title="penlike.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
 <td><p>The skills and agents shipped with penlike, as package data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="penlike.features.html#module-penlike.features" title="penlike.features"><code class="xref py py-obj docutils literal notranslate"><span class="pre">features</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="penlike.features.html#module-penlike.features" title="penlike.features"><code class="xref py py-obj docutils literal notranslate"><span class="pre">features</span></code></a></p></td>
 <td><p>Measure how a text is written: the cheap tier, standard library only.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="penlike.mcp.html#module-penlike.mcp" title="penlike.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="penlike.mcp.html#module-penlike.mcp" title="penlike.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
 <td><p>MCP over stdio: the same verbs, for local MCP clients.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="penlike.profile.html#module-penlike.profile" title="penlike.profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">profile</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="penlike.profile.html#module-penlike.profile" title="penlike.profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">profile</span></code></a></p></td>
 <td><p>Profiles: what a set of texts has in common, and how far a draft is from it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="penlike.routing.html#module-penlike.routing" title="penlike.routing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">routing</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="penlike.routing.html#module-penlike.routing" title="penlike.routing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">routing</span></code></a></p></td>
 <td><p>Registers: filing texts by situation, finding new ones, and routing a request to one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="penlike.screening.html#module-penlike.screening" title="penlike.screening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">screening</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="penlike.screening.html#module-penlike.screening" title="penlike.screening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">screening</span></code></a></p></td>
 <td><p>Screening: keeping machine-written text out of a model of a person.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="penlike.sourcers.html#module-penlike.sourcers" title="penlike.sourcers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sourcers</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="penlike.sourcers.html#module-penlike.sourcers" title="penlike.sourcers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sourcers</span></code></a></p></td>
 <td><p>Sourcers: where the writing comes from.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="penlike.store.html#module-penlike.store" title="penlike.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="penlike.store.html#module-penlike.store" title="penlike.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
 <td><p>Where models live, and the one object that reads and writes them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="penlike.tools.html#module-penlike.tools" title="penlike.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="penlike.tools.html#module-penlike.tools" title="penlike.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>The verbs: every operation penlike offers, as plain functions returning JSON-ready dicts.</p></td>
 </tr>
 </tbody>
@@ -889,7 +928,7 @@ one key. Any other channel is filed as <code class="docutils literal notranslate
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../_static/documentation_options.js?v=0c446633"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

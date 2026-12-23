@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="penlike.html">penlike</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.mcp.html">penlike.mcp</a></li>
@@ -162,6 +163,8 @@ root, one folder per kind of data:</p>
 </span><span data-line="9">    <span class="n">work</span><span class="o">/&lt;</span><span class="n">name</span><span class="o">&gt;/...</span>                 <span class="n">batch</span> <span class="n">files</span> <span class="n">handed</span> <span class="n">to</span> <span class="n">reader</span> <span class="n">agents</span>
 </span></pre></div>
 </div>
+<p>A blend is a model too: its <code class="docutils literal notranslate"><span class="pre">model.json</span></code> is the recipe (its sources and their weights),
+and it has no other file but the notes on it.</p>
 <p>The data root is the <code class="docutils literal notranslate"><span class="pre">data_dir</span></code> argument, else <code class="docutils literal notranslate"><span class="pre">$PENLIKE_DATA_DIR</span></code>, else
 <code class="docutils literal notranslate"><span class="pre">~/.local/share/penlike</span></code> (<code class="docutils literal notranslate"><span class="pre">$XDG_DATA_HOME</span></code> and <code class="docutils literal notranslate"><span class="pre">%LOCALAPPDATA%</span></code> are honoured).</p>
 <p>Code reaches files through a <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> of relative path to text, so the local
@@ -398,7 +401,7 @@ by the person or by an agent on their behalf, and read before a model is chosen.
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../_static/documentation_options.js?v=0c446633"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

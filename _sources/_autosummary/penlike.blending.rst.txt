@@ -1,0 +1,26 @@
+penlike.blending
+================
+
+.. automodule:: penlike.blending
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      BLEND
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      conflict_lines
+      describe_recipe
+      parse_source
+      read_style
+      shares
+      source_name
+      split_count
+      uncounted_lines
+      write_style
+   

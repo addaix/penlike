@@ -18,5 +18,7 @@ penlike.features
    
       measure
       sentences_of
+      signoff_form
+      unsigned
       words_of
    

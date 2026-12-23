@@ -6,6 +6,7 @@
 
 - [penlike](penlike.html.md): Model how an author, a group or a corpus writes, and write in that style.
 - [penlike.base](penlike.base.html.md): The shared vocabulary: the document record, text cleaning, dates and the error type.
+- [penlike.blending](penlike.blending.html.md): Blends: a recipe that names several models and how much of each to use.
 - [penlike.data](penlike.data.html.md): The skills and agents shipped with penlike, as package data.
 - [penlike.features](penlike.features.html.md): Measure how a text is written: the cheap tier, standard library only.
 - [penlike.mcp](penlike.mcp.html.md): MCP over stdio: the same verbs, for local MCP clients.

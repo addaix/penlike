@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="penlike.html">penlike</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.mcp.html">penlike.mcp</a></li>
@@ -97,6 +98,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.profile.LABELS"><code class="docutils literal notranslate"><span class="pre">LABELS</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.NORM_FORMAT"><code class="docutils literal notranslate"><span class="pre">NORM_FORMAT</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.VECTOR_FEATURES"><code class="docutils literal notranslate"><span class="pre">VECTOR_FEATURES</span></code></a></li>
+<li><a class="reference internal" href="#penlike.profile.blend_profiles"><code class="docutils literal notranslate"><span class="pre">blend_profiles()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.build_profile"><code class="docutils literal notranslate"><span class="pre">build_profile()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.compare"><code class="docutils literal notranslate"><span class="pre">compare()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.contrast"><code class="docutils literal notranslate"><span class="pre">contrast()</span></code></a></li>
@@ -104,7 +106,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.profile.norm_is_current"><code class="docutils literal notranslate"><span class="pre">norm_is_current()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.plain_number"><code class="docutils literal notranslate"><span class="pre">plain_number()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.render_profile"><code class="docutils literal notranslate"><span class="pre">render_profile()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.profile.show_by_source"><code class="docutils literal notranslate"><span class="pre">show_by_source()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.show_figure"><code class="docutils literal notranslate"><span class="pre">show_figure()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.profile.show_share"><code class="docutils literal notranslate"><span class="pre">show_share()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.style_vector"><code class="docutils literal notranslate"><span class="pre">style_vector()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.profile.vector_distance"><code class="docutils literal notranslate"><span class="pre">vector_distance()</span></code></a></li>
 </ul>
@@ -152,9 +156,10 @@ data-aria-dark="Switch to auto color mode">
 person’s email and their technical writing describes neither. Every figure keeps
 the number of texts it rests on, and a profile built on little text says so
 (<code class="docutils literal notranslate"><span class="pre">provisional</span></code>).</p>
-<p>Three operations:</p>
+<p>Four operations:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#penlike.profile.build_profile" title="penlike.profile.build_profile"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_profile()</span></code></a> aggregates the measurements of many texts;</p></li>
+<li><p><a class="reference internal" href="#penlike.profile.blend_profiles" title="penlike.profile.blend_profiles"><code class="xref py py-func docutils literal notranslate"><span class="pre">blend_profiles()</span></code></a> combines the profiles of several sources, by weight;</p></li>
 <li><p><a class="reference internal" href="#penlike.profile.contrast" title="penlike.profile.contrast"><code class="xref py py-func docutils literal notranslate"><span class="pre">contrast()</span></code></a> says what sets one profile apart from a reference;</p></li>
 <li><p><a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare()</span></code></a> measures a draft against a profile and lists the discrepancies
 in words a writer can act on.</p></li>
@@ -189,34 +194,43 @@ in words a writer can act on.</p></li>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.build_profile" title="penlike.profile.build_profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_profile</span></code></a>(measurements, *[, register, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.blend_profiles" title="penlike.profile.blend_profiles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blend_profiles</span></code></a>(sources)</p></td>
+<td><p>Combine several profiles by weight into one that <a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare()</span></code></a> and <a class="reference internal" href="#penlike.profile.render_profile" title="penlike.profile.render_profile"><code class="xref py py-func docutils literal notranslate"><span class="pre">render_profile()</span></code></a> take like any other.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.build_profile" title="penlike.profile.build_profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_profile</span></code></a>(measurements, *[, register, ...])</p></td>
 <td><p>Aggregate the measurements of a register's texts into its profile.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compare</span></code></a>(measured, profile, *[, norm, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compare</span></code></a>(measured, profile, *[, norm, ...])</p></td>
 <td><p>Measure a draft against a register's profile and list what differs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.contrast" title="penlike.profile.contrast"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast</span></code></a>(profile, reference, *[, top])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.contrast" title="penlike.profile.contrast"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast</span></code></a>(profile, reference, *[, top])</p></td>
 <td><p>What sets <code class="docutils literal notranslate"><span class="pre">profile</span></code> apart from <code class="docutils literal notranslate"><span class="pre">reference</span></code>: the largest differences, in both directions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.function_word_vector" title="penlike.profile.function_word_vector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">function_word_vector</span></code></a>(measured, norm)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.function_word_vector" title="penlike.profile.function_word_vector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">function_word_vector</span></code></a>(measured, norm)</p></td>
 <td><p>A text's function-word rates as z-scores against <code class="docutils literal notranslate"><span class="pre">norm</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if too short.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.norm_is_current" title="penlike.profile.norm_is_current"><code class="xref py py-obj docutils literal notranslate"><span class="pre">norm_is_current</span></code></a>(norm)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.norm_is_current" title="penlike.profile.norm_is_current"><code class="xref py py-obj docutils literal notranslate"><span class="pre">norm_is_current</span></code></a>(norm)</p></td>
 <td><p>Whether stored figures were made by this version's features, word list and distance.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.plain_number" title="penlike.profile.plain_number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plain_number</span></code></a>(value, *[, significant])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.plain_number" title="penlike.profile.plain_number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plain_number</span></code></a>(value, *[, significant])</p></td>
 <td><p>A number as a reader writes it: never scientific notation, <code class="docutils literal notranslate"><span class="pre">significant</span></code> digits.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.render_profile" title="penlike.profile.render_profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_profile</span></code></a>(profile, *[, differences])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.render_profile" title="penlike.profile.render_profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_profile</span></code></a>(profile, *[, differences])</p></td>
 <td><p>A profile as plain lines an agent can follow when writing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.show_by_source" title="penlike.profile.show_by_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show_by_source</span></code></a>(name, values)</p></td>
+<td><p>One figure of each source of a blend, in the order the sources were given.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.show_figure" title="penlike.profile.show_figure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show_figure</span></code></a>(name, value)</p></td>
 <td><p>A figure as a reader wants it: shares as percentages, counts and lengths as integers (to three digits when small), rates to two significant digits.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.style_vector" title="penlike.profile.style_vector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">style_vector</span></code></a>(measured, norm)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.show_share" title="penlike.profile.show_share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show_share</span></code></a>(share)</p></td>
+<td><p>A source's part of a blend, never rounded to nothing or to the whole.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.style_vector" title="penlike.profile.style_vector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">style_vector</span></code></a>(measured, norm)</p></td>
 <td><p>A text's style vector: each feature as a clipped z-score against <code class="docutils literal notranslate"><span class="pre">norm</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.profile.vector_distance" title="penlike.profile.vector_distance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">vector_distance</span></code></a>(a, b)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.profile.vector_distance" title="penlike.profile.vector_distance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">vector_distance</span></code></a>(a, b)</p></td>
 <td><p>Root-mean-square difference between two style vectors.</p></td>
 </tr>
 </tbody>
@@ -249,6 +263,44 @@ logarithm is used, since length otherwise dominates), plus four structural habit
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The features a text’s style vector is made of</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="penlike.profile.blend_profiles">
+<span class="sig-prename descclassname"><span class="pre">penlike.profile.</span></span><span class="sig-name descname"><span class="pre">blend_profiles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/profile.html#blend_profiles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.profile.blend_profiles" title="Link to this definition">#</a></dt>
+<dd><p>Combine several profiles by weight into one that <a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare()</span></code></a> and
+<a class="reference internal" href="#penlike.profile.render_profile" title="penlike.profile.render_profile"><code class="xref py py-func docutils literal notranslate"><span class="pre">render_profile()</span></code></a> take like any other.</p>
+<p><code class="docutils literal notranslate"><span class="pre">sources</span></code> holds <code class="docutils literal notranslate"><span class="pre">(label,</span> <span class="pre">share,</span> <span class="pre">profile)</span></code>, the shares summing to one. Averages
+and shares of texts are combined as weighted means, and each keeps the figures it
+came from. The spread is the sources’ own (pooled by weight), not the distance
+between them, so a blend is checked as strictly as its sources are.</p>
+<p>A source with too few texts to be checked against on its own is left out of the
+averages, rather than making them unusable, and is named in <code class="docutils literal notranslate"><span class="pre">uncounted</span></code> (for
+<code class="docutils literal notranslate"><span class="pre">figures</span></code> and for <code class="docutils literal notranslate"><span class="pre">habits</span></code>, which need more texts). When no source has enough,
+all are averaged, and every <code class="docutils literal notranslate"><span class="pre">n</span></code> stays below what <a class="reference internal" href="#penlike.profile.compare" title="penlike.profile.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare()</span></code></a> asks for.</p>
+<p>What cannot be averaged is kept with its source’s name: greetings, closing formulas
+and recurring word sequences. <code class="docutils literal notranslate"><span class="pre">conflicts</span></code> lists where the average describes
+nobody: a <code class="docutils literal notranslate"><span class="pre">figure</span></code> outside the usual range (one spread) of every source, and a
+<code class="docutils literal notranslate"><span class="pre">habit</span></code> that one source almost always has and another almost never. What only makes
+sense against one author’s own texts (the function-word distance, the contrast with
+their other registers) is left out. So are signatures, and the names in closing
+formulas and word sequences: a blend is nobody’s name.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="n">mean</span><span class="p">):</span>
+</span><span data-line="2"><span class="gp">... </span>    <span class="n">stats</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"mean"</span><span class="p">:</span> <span class="n">mean</span><span class="p">,</span> <span class="s2">"sd"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"median"</span><span class="p">:</span> <span class="n">mean</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">:</span> <span class="mi">20</span><span class="p">}</span>
+</span><span data-line="3"><span class="gp">... </span>    <span class="k">return</span> <span class="p">{</span><span class="s2">"n_docs"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"n_words"</span><span class="p">:</span> <span class="mi">3000</span><span class="p">,</span> <span class="s2">"scalars"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"sentence_len_mean"</span><span class="p">:</span> <span class="n">stats</span><span class="p">}}</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">near</span> <span class="o">=</span> <span class="n">blend_profiles</span><span class="p">([(</span><span class="s2">"ada"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="n">of</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)),</span> <span class="p">(</span><span class="s2">"grace"</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="n">of</span><span class="p">(</span><span class="mf">12.0</span><span class="p">))])</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">near</span><span class="p">[</span><span class="s2">"scalars"</span><span class="p">][</span><span class="s2">"sentence_len_mean"</span><span class="p">][</span><span class="s2">"mean"</span><span class="p">],</span> <span class="n">near</span><span class="p">[</span><span class="s2">"conflicts"</span><span class="p">][</span><span class="s2">"figures"</span><span class="p">]</span>
+</span><span data-line="6"><span class="go">(10.5, [])</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">far</span> <span class="o">=</span> <span class="n">blend_profiles</span><span class="p">([(</span><span class="s2">"ada"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">of</span><span class="p">(</span><span class="mf">8.0</span><span class="p">)),</span> <span class="p">(</span><span class="s2">"grace"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">of</span><span class="p">(</span><span class="mf">24.0</span><span class="p">))])</span>
+</span><span data-line="8"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="s2">"feature"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">far</span><span class="p">[</span><span class="s2">"conflicts"</span><span class="p">][</span><span class="s2">"figures"</span><span class="p">]]</span>
+</span><span data-line="9"><span class="go">['sentence_len_mean']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -351,10 +403,40 @@ range is something a draft can be held to and a bare average is not.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="penlike.profile.show_by_source">
+<span class="sig-prename descclassname"><span class="pre">penlike.profile.</span></span><span class="sig-name descname"><span class="pre">show_by_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/profile.html#show_by_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.profile.show_by_source" title="Link to this definition">#</a></dt>
+<dd><p>One figure of each source of a blend, in the order the sources were given.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">show_by_source</span><span class="p">(</span><span class="s2">"has_list"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"ada"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">"grace"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">})</span>
+</span><span data-line="2"><span class="go">'ada 0%, grace 50%'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="penlike.profile.show_figure">
 <span class="sig-prename descclassname"><span class="pre">penlike.profile.</span></span><span class="sig-name descname"><span class="pre">show_figure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/profile.html#show_figure"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.profile.show_figure" title="Link to this definition">#</a></dt>
 <dd><p>A figure as a reader wants it: shares as percentages, counts and lengths as
 integers (to three digits when small), rates to two significant digits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="penlike.profile.show_share">
+<span class="sig-prename descclassname"><span class="pre">penlike.profile.</span></span><span class="sig-name descname"><span class="pre">show_share</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">share</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/profile.html#show_share"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.profile.show_share" title="Link to this definition">#</a></dt>
+<dd><p>A source’s part of a blend, never rounded to nothing or to the whole.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">show_share</span><span class="p">(</span><span class="mf">0.667</span><span class="p">),</span> <span class="n">show_share</span><span class="p">(</span><span class="mf">0.00001</span><span class="p">),</span> <span class="n">show_share</span><span class="p">(</span><span class="mf">0.99999</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('67%', '&lt;1%', '&gt;99%')</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -431,7 +513,7 @@ integers (to three digits when small), rates to two significant digits.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../_static/documentation_options.js?v=0c446633"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

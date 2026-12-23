@@ -8,6 +8,7 @@
 - [API reference](api.html.md): | penlike | Model how an author, a group or a corpus writes, and write in that style. |
 - [penlike](_autosummary/penlike.html.md): Model how an author, a group or a corpus writes, and write in that style.
 - [penlike.base](_autosummary/penlike.base.html.md): The shared vocabulary: the document record, text cleaning, dates and the error type.
+- [penlike.blending](_autosummary/penlike.blending.html.md): Blends: a recipe that names several models and how much of each to use.
 - [penlike.data](_autosummary/penlike.data.html.md): The skills and agents shipped with penlike, as package data.
 - [penlike.features](_autosummary/penlike.features.html.md): Measure how a text is written: the cheap tier, standard library only.
 - [penlike.mcp](_autosummary/penlike.mcp.html.md): MCP over stdio: the same verbs, for local MCP clients.
@@ -18,7 +19,7 @@
 - [penlike.store](_autosummary/penlike.store.html.md): Where models live, and the one object that reads and writes them.
 - [penlike.tools](_autosummary/penlike.tools.html.md): The verbs: every operation penlike offers, as plain functions returning JSON-ready dicts.
 - [For AI agents](ai-agents.html.md): penlike ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 02:52 UTC from commit 9ecbd16 on branch main, for penlike...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 13:12 UTC from commit d7f4030 on branch main, for penlike...
 
 ## Optional
 

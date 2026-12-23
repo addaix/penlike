@@ -17,6 +17,7 @@ penlike.routing
    
       dp_means
       excerpt
+      has_style
       nearest
       propose
       route

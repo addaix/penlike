@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="penlike.html">penlike</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.mcp.html">penlike.mcp</a></li>
@@ -97,6 +98,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.routing.DEFAULT_MIN_SEPARATION"><code class="docutils literal notranslate"><span class="pre">DEFAULT_MIN_SEPARATION</span></code></a></li>
 <li><a class="reference internal" href="#penlike.routing.dp_means"><code class="docutils literal notranslate"><span class="pre">dp_means()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.routing.excerpt"><code class="docutils literal notranslate"><span class="pre">excerpt()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.routing.has_style"><code class="docutils literal notranslate"><span class="pre">has_style()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.routing.nearest"><code class="docutils literal notranslate"><span class="pre">nearest()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.routing.propose"><code class="docutils literal notranslate"><span class="pre">propose()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.routing.route"><code class="docutils literal notranslate"><span class="pre">route()</span></code></a></li>
@@ -181,19 +183,22 @@ when more text arrives.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.excerpt" title="penlike.routing.excerpt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">excerpt</span></code></a>(doc, *, words)</p></td>
 <td><p>A contiguous passage of about <code class="docutils literal notranslate"><span class="pre">words</span></code> words from the middle of a long text.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.nearest" title="penlike.routing.nearest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nearest</span></code></a>(vector, centroids)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.has_style" title="penlike.routing.has_style"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_style</span></code></a>(registers, style)</p></td>
+<td><p>Whether a register that holds texts answers to <code class="docutils literal notranslate"><span class="pre">style</span></code>, by the rule of <a class="reference internal" href="#penlike.routing.route" title="penlike.routing.route"><code class="xref py py-func docutils literal notranslate"><span class="pre">route()</span></code></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.nearest" title="penlike.routing.nearest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nearest</span></code></a>(vector, centroids)</p></td>
 <td><p>The closest centroid to a vector, and the distance to it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.propose" title="penlike.routing.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(docs, vectors, *[, lam, min_size, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.propose" title="penlike.routing.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(docs, vectors, *[, lam, min_size, ...])</p></td>
 <td><p>Look inside each register for separate groups of texts that could be registers.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.route" title="penlike.routing.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(registers, docs, *[, style, channel, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.route" title="penlike.routing.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(registers, docs, *[, style, channel, ...])</p></td>
 <td><p>Choose the register for a piece of writing, and say why.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.select_exemplars" title="penlike.routing.select_exemplars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select_exemplars</span></code></a>(docs, *[, n, to, words, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.select_exemplars" title="penlike.routing.select_exemplars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select_exemplars</span></code></a>(docs, *[, n, to, words, ...])</p></td>
 <td><p>Pick the texts to show as examples of a register.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.routing.situate" title="penlike.routing.situate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">situate</span></code></a>(doc)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.routing.situate" title="penlike.routing.situate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">situate</span></code></a>(doc)</p></td>
 <td><p>The situational register of a document, from its metadata alone.</p></td>
 </tr>
 </tbody>
@@ -243,6 +248,21 @@ the text has nothing to cut.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="penlike.routing.has_style">
+<span class="sig-prename descclassname"><span class="pre">penlike.routing.</span></span><span class="sig-name descname"><span class="pre">has_style</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">registers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/routing.html#has_style"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.routing.has_style" title="Link to this definition">#</a></dt>
+<dd><p>Whether a register that holds texts answers to <code class="docutils literal notranslate"><span class="pre">style</span></code>, by the rule of <a class="reference internal" href="#penlike.routing.route" title="penlike.routing.route"><code class="xref py py-func docutils literal notranslate"><span class="pre">route()</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">has_style</span><span class="p">({</span><span class="s2">"email.one"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"n_docs"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}},</span> <span class="s2">"one"</span><span class="p">),</span> <span class="n">has_style</span><span class="p">({</span><span class="s2">"email.one"</span><span class="p">:</span> <span class="p">{}},</span> <span class="s2">"one"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">(True, False)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -374,7 +394,7 @@ one key. Any other channel is filed as <code class="docutils literal notranslate
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../_static/documentation_options.js?v=0c446633"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

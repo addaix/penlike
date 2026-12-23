@@ -7,9 +7,10 @@ person’s email and their technical writing describes neither. Every figure kee
 the number of texts it rests on, and a profile built on little text says so
 (`provisional`).
 
-Three operations:
+Four operations:
 
 - [`build_profile()`](#penlike.profile.build_profile) aggregates the measurements of many texts;
+- [`blend_profiles()`](#penlike.profile.blend_profiles) combines the profiles of several sources, by weight;
 - [`contrast()`](#penlike.profile.contrast) says what sets one profile apart from a reference;
 - [`compare()`](#penlike.profile.compare) measures a draft against a profile and lists the discrepancies
   in words a writer can act on.
@@ -32,17 +33,20 @@ Three operations:
 
 ### Functions
 
-| [`build_profile`](#penlike.profile.build_profile)(measurements, \*[, register, ...])   | Aggregate the measurements of a register's texts into its profile.                                                                                  |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`compare`](#penlike.profile.compare)(measured, profile, \*[, norm, ...])        | Measure a draft against a register's profile and list what differs.                                                                                 |
-| [`contrast`](#penlike.profile.contrast)(profile, reference, \*[, top])            | What sets `profile` apart from `reference`: the largest differences, in both directions.                                                            |
-| [`function_word_vector`](#penlike.profile.function_word_vector)(measured, norm)               | A text's function-word rates as z-scores against `norm`, or `None` if too short.                                                                    |
-| [`norm_is_current`](#penlike.profile.norm_is_current)(norm)                              | Whether stored figures were made by this version's features, word list and distance.                                                                |
-| [`plain_number`](#penlike.profile.plain_number)(value, \*[, significant])             | A number as a reader writes it: never scientific notation, `significant` digits.                                                                    |
-| [`render_profile`](#penlike.profile.render_profile)(profile, \*[, differences])         | A profile as plain lines an agent can follow when writing.                                                                                          |
-| [`show_figure`](#penlike.profile.show_figure)(name, value)                           | A figure as a reader wants it: shares as percentages, counts and lengths as integers (to three digits when small), rates to two significant digits. |
-| [`style_vector`](#penlike.profile.style_vector)(measured, norm)                       | A text's style vector: each feature as a clipped z-score against `norm`.                                                                            |
-| [`vector_distance`](#penlike.profile.vector_distance)(a, b)                              | Root-mean-square difference between two style vectors.                                                                                              |
+| [`blend_profiles`](#penlike.profile.blend_profiles)(sources)                          | Combine several profiles by weight into one that [`compare()`](#penlike.profile.compare) and [`render_profile()`](#penlike.profile.render_profile) take like any other.   |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`build_profile`](#penlike.profile.build_profile)(measurements, \*[, register, ...]) | Aggregate the measurements of a register's texts into its profile.                                                                                                                                       |
+| [`compare`](#penlike.profile.compare)(measured, profile, \*[, norm, ...])      | Measure a draft against a register's profile and list what differs.                                                                                                                                      |
+| [`contrast`](#penlike.profile.contrast)(profile, reference, \*[, top])          | What sets `profile` apart from `reference`: the largest differences, in both directions.                                                                                                                 |
+| [`function_word_vector`](#penlike.profile.function_word_vector)(measured, norm)             | A text's function-word rates as z-scores against `norm`, or `None` if too short.                                                                                                                         |
+| [`norm_is_current`](#penlike.profile.norm_is_current)(norm)                            | Whether stored figures were made by this version's features, word list and distance.                                                                                                                     |
+| [`plain_number`](#penlike.profile.plain_number)(value, \*[, significant])           | A number as a reader writes it: never scientific notation, `significant` digits.                                                                                                                         |
+| [`render_profile`](#penlike.profile.render_profile)(profile, \*[, differences])       | A profile as plain lines an agent can follow when writing.                                                                                                                                               |
+| [`show_by_source`](#penlike.profile.show_by_source)(name, values)                     | One figure of each source of a blend, in the order the sources were given.                                                                                                                               |
+| [`show_figure`](#penlike.profile.show_figure)(name, value)                         | A figure as a reader wants it: shares as percentages, counts and lengths as integers (to three digits when small), rates to two significant digits.                                                      |
+| [`show_share`](#penlike.profile.show_share)(share)                                | A source's part of a blend, never rounded to nothing or to the whole.                                                                                                                                    |
+| [`style_vector`](#penlike.profile.style_vector)(measured, norm)                     | A text's style vector: each feature as a clipped z-score against `norm`.                                                                                                                                 |
+| [`vector_distance`](#penlike.profile.vector_distance)(a, b)                            | Root-mean-square difference between two style vectors.                                                                                                                                                   |
 
 ### penlike.profile.DISTANCE *= 'features-rms-z'*
 
@@ -64,6 +68,44 @@ logarithm is used, since length otherwise dominates), plus four structural habit
 
 * **Type:**
   The features a text’s style vector is made of
+
+### penlike.profile.blend_profiles(sources)
+
+Combine several profiles by weight into one that [`compare()`](#penlike.profile.compare) and
+[`render_profile()`](#penlike.profile.render_profile) take like any other.
+
+`sources` holds `(label, share, profile)`, the shares summing to one. Averages
+and shares of texts are combined as weighted means, and each keeps the figures it
+came from. The spread is the sources’ own (pooled by weight), not the distance
+between them, so a blend is checked as strictly as its sources are.
+
+A source with too few texts to be checked against on its own is left out of the
+averages, rather than making them unusable, and is named in `uncounted` (for
+`figures` and for `habits`, which need more texts). When no source has enough,
+all are averaged, and every `n` stays below what [`compare()`](#penlike.profile.compare) asks for.
+
+What cannot be averaged is kept with its source’s name: greetings, closing formulas
+and recurring word sequences. `conflicts` lists where the average describes
+nobody: a `figure` outside the usual range (one spread) of every source, and a
+`habit` that one source almost always has and another almost never. What only makes
+sense against one author’s own texts (the function-word distance, the contrast with
+their other registers) is left out. So are signatures, and the names in closing
+formulas and word sequences: a blend is nobody’s name.
+
+```pycon
+>>> def of(mean):
+...     stats = {"mean": mean, "sd": 1.0, "median": mean, "n": 20}
+...     return {"n_docs": 20, "n_words": 3000, "scalars": {"sentence_len_mean": stats}}
+>>> near = blend_profiles([("ada", 0.75, of(10.0)), ("grace", 0.25, of(12.0))])
+>>> near["scalars"]["sentence_len_mean"]["mean"], near["conflicts"]["figures"]
+(10.5, [])
+>>> far = blend_profiles([("ada", 0.5, of(8.0)), ("grace", 0.5, of(24.0))])
+>>> [c["feature"] for c in far["conflicts"]["figures"]]
+['sentence_len_mean']
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### penlike.profile.build_profile(measurements, `*`, register='', norm=None, others=(), min_phrase_docs=3, max_phrases=40)
 
@@ -141,10 +183,34 @@ range is something a draft can be held to and a bare average is not.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### penlike.profile.show_by_source(name, values)
+
+One figure of each source of a blend, in the order the sources were given.
+
+```pycon
+>>> show_by_source("has_list", {"ada": 0.0, "grace": 0.5})
+'ada 0%, grace 50%'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### penlike.profile.show_figure(name, value)
 
 A figure as a reader wants it: shares as percentages, counts and lengths as
 integers (to three digits when small), rates to two significant digits.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.profile.show_share(share)
+
+A source’s part of a blend, never rounded to nothing or to the whole.
+
+```pycon
+>>> show_share(0.667), show_share(0.00001), show_share(0.99999)
+('67%', '<1%', '>99%')
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

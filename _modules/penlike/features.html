@@ -64,6 +64,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../_autosummary/penlike.html">penlike</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.mcp.html">penlike.mcp</a></li>
@@ -156,333 +157,385 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="31">    <span class="s2">"SCALAR_FEATURES"</span><span class="p">,</span>
 </span><span data-line="32">    <span class="s2">"measure"</span><span class="p">,</span>
 </span><span data-line="33">    <span class="s2">"sentences_of"</span><span class="p">,</span>
-</span><span data-line="34">    <span class="s2">"words_of"</span><span class="p">,</span>
-</span><span data-line="35"><span class="p">]</span>
-</span><span data-line="36">
-</span><span data-line="37"><span class="c1">#: English function words: closed-class words whose rates depend on the writer and the</span>
-</span><span data-line="38"><span class="c1">#: register far more than on the topic.</span>
-</span><span data-line="39"><span class="n">FUNCTION_WORDS</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
-</span><span data-line="40"><span class="w">    </span><span class="sd">"""a about above after again against all almost also although always am among an and</span>
-</span><span data-line="41"><span class="sd">    another any anyone anything are around as at be because been before being below</span>
-</span><span data-line="42"><span class="sd">    between both but by can cannot could did do does doing done down during each either</span>
-</span><span data-line="43"><span class="sd">    enough even ever every everyone everything few for from further had has have having</span>
-</span><span data-line="44"><span class="sd">    he her here hers herself him himself his how however i if in into is it its itself</span>
-</span><span data-line="45"><span class="sd">    just least less many may me might more most much must my myself neither never no</span>
-</span><span data-line="46"><span class="sd">    nobody none nor not nothing now of off often on once one only onto or other others</span>
-</span><span data-line="47"><span class="sd">    ought our ours ourselves out over own perhaps quite rather same shall she should</span>
-</span><span data-line="48"><span class="sd">    since so some someone something still such than that the their theirs them</span>
-</span><span data-line="49"><span class="sd">    themselves then there these they this those though through thus to too toward under</span>
-</span><span data-line="50"><span class="sd">    until up upon us very was we were what whatever when where whether which while who</span>
-</span><span data-line="51"><span class="sd">    whom whose why will with within without would yet you your yours yourself"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-</span><span data-line="52"><span class="p">)</span>
-</span><span data-line="53"><span class="n">_FUNCTION_WORD_SET</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">FUNCTION_WORDS</span><span class="p">)</span>
-</span><span data-line="54">
-</span><span data-line="55"><span class="n">_HEDGES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span data-line="56"><span class="w">    </span><span class="sd">"""maybe perhaps possibly probably apparently seemingly somewhat roughly arguably</span>
-</span><span data-line="57"><span class="sd">    presumably might could guess suppose seems seem appears appear likely unlikely</span>
-</span><span data-line="58"><span class="sd">    sort kind"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-</span><span data-line="59"><span class="p">)</span>
-</span><span data-line="60"><span class="n">_INTENSIFIERS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span data-line="61"><span class="w">    </span><span class="sd">"""very really extremely absolutely totally completely highly incredibly truly</span>
-</span><span data-line="62"><span class="sd">    definitely certainly super so quite utterly deeply hugely"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-</span><span data-line="63"><span class="p">)</span>
-</span><span data-line="64"><span class="n">_FIRST_SINGULAR</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"i me my mine myself"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="65"><span class="n">_FIRST_PLURAL</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"we us our ours ourselves"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="66"><span class="n">_SECOND_PERSON</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"you your yours yourself yourselves"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="67">
-</span><span data-line="68"><span class="n">_WORD_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\W\d_]+(?:['’][^\W\d_]+)*"</span><span class="p">)</span>
-</span><span data-line="69"><span class="n">_SENTENCE_SPLIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[.!?…])[</span><span class="se">\"</span><span class="s2">')\]]*\s+(?=[</span><span class="se">\"</span><span class="s2">'(\[]?[A-Z0-9])|\n+"</span><span class="p">)</span>
-</span><span data-line="70"><span class="c1"># A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a</span>
-</span><span data-line="71"><span class="c1"># boundary before a blank line, list item, heading, quote or table row.</span>
-</span><span data-line="72"><span class="n">_HARD_WRAP_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=\S)[ \t]*\n(?![ \t]*(?:\n|[*+&gt;|#•-]\s|\d+[.)]\s))[ \t]*"</span><span class="p">)</span>
-</span><span data-line="73"><span class="n">_CONTRACTION_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\W\d_]+['’](?:s|t|re|ve|ll|d|m)\b"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
-</span><span data-line="74"><span class="n">_EMOJI_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"[</span><span class="se">\U0001f300</span><span class="s2">-</span><span class="se">\U0001faff</span><span class="s2">☀-➿]|(?&lt;![</span><span class="se">\\</span><span class="s2">w:])[:;=]-?[)(DPp](?!</span><span class="se">\\</span><span class="s2">w)"</span><span class="p">)</span>
-</span><span data-line="75"><span class="n">_LIST_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(?:[-*+•]|\d+[.)])\s+\S"</span><span class="p">)</span>
-</span><span data-line="76"><span class="n">_HEADING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s{0,3}#{1,6}\s+\S"</span><span class="p">)</span>
-</span><span data-line="77"><span class="n">_BOLD_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\*\*[^*\n]+\*\*|__[^_\n]+__"</span><span class="p">)</span>
-</span><span data-line="78"><span class="n">_CODE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"```|~~~|`[^`\n]+`"</span><span class="p">)</span>
-</span><span data-line="79"><span class="n">_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://|\[[^\]]+\]\([^)]+\)"</span><span class="p">)</span>
-</span><span data-line="80">
-</span><span data-line="81"><span class="n">_GREETING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="82">    <span class="sa">r</span><span class="s2">"^(hi|hello|hey|heya|hiya|dear|greetings|good (?:morning|afternoon|evening|day)"</span>
-</span><span data-line="83">    <span class="sa">r</span><span class="s2">"|bonjour|salut|hola|ciao|yo)\b"</span><span class="p">,</span>
-</span><span data-line="84">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
-</span><span data-line="85"><span class="p">)</span>
-</span><span data-line="86"><span class="n">_NAME_ONLY_GREETING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?\s*[,:\-–—]\s*$"</span><span class="p">)</span>
-</span><span data-line="87"><span class="n">_SIGNOFF_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="88">    <span class="sa">r</span><span class="s2">"^(thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"</span>
-</span><span data-line="89">    <span class="sa">r</span><span class="s2">"|regards|best regards|kind regards|warm regards|warmly|sincerely|yours"</span>
-</span><span data-line="90">    <span class="sa">r</span><span class="s2">"|take care|talk soon|later|ciao|cordialement|bien à vous|a\+|à bientôt"</span>
-</span><span data-line="91">    <span class="sa">r</span><span class="s2">"|looking forward|hope (?:this|that) helps)\b"</span><span class="p">,</span>
-</span><span data-line="92">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
-</span><span data-line="93"><span class="p">)</span>
-</span><span data-line="94">
-</span><span data-line="95"><span class="c1">#: Rates and averages, one number per text. ``None`` when the text is too short for it.</span>
-</span><span data-line="96"><span class="n">SCALAR_FEATURES</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="97">    <span class="s2">"words"</span><span class="p">,</span>
-</span><span data-line="98">    <span class="s2">"sentence_len_mean"</span><span class="p">,</span>
-</span><span data-line="99">    <span class="s2">"sentence_len_sd"</span><span class="p">,</span>
-</span><span data-line="100">    <span class="s2">"short_sentence_share"</span><span class="p">,</span>
-</span><span data-line="101">    <span class="s2">"long_sentence_share"</span><span class="p">,</span>
-</span><span data-line="102">    <span class="s2">"word_len_mean"</span><span class="p">,</span>
-</span><span data-line="103">    <span class="s2">"long_word_share"</span><span class="p">,</span>
-</span><span data-line="104">    <span class="s2">"paragraph_len_mean"</span><span class="p">,</span>
-</span><span data-line="105">    <span class="s2">"lexical_diversity"</span><span class="p">,</span>
-</span><span data-line="106">    <span class="s2">"function_word_share"</span><span class="p">,</span>
-</span><span data-line="107">    <span class="s2">"comma_per_100w"</span><span class="p">,</span>
-</span><span data-line="108">    <span class="s2">"semicolon_per_100w"</span><span class="p">,</span>
-</span><span data-line="109">    <span class="s2">"colon_per_100w"</span><span class="p">,</span>
-</span><span data-line="110">    <span class="s2">"dash_per_100w"</span><span class="p">,</span>
-</span><span data-line="111">    <span class="s2">"parenthesis_per_100w"</span><span class="p">,</span>
-</span><span data-line="112">    <span class="s2">"ellipsis_per_100w"</span><span class="p">,</span>
-</span><span data-line="113">    <span class="s2">"exclamation_per_100w"</span><span class="p">,</span>
-</span><span data-line="114">    <span class="s2">"question_per_100w"</span><span class="p">,</span>
-</span><span data-line="115">    <span class="s2">"contraction_per_100w"</span><span class="p">,</span>
-</span><span data-line="116">    <span class="s2">"first_singular_per_100w"</span><span class="p">,</span>
-</span><span data-line="117">    <span class="s2">"first_plural_per_100w"</span><span class="p">,</span>
-</span><span data-line="118">    <span class="s2">"second_person_per_100w"</span><span class="p">,</span>
-</span><span data-line="119">    <span class="s2">"hedge_per_100w"</span><span class="p">,</span>
-</span><span data-line="120">    <span class="s2">"intensifier_per_100w"</span><span class="p">,</span>
-</span><span data-line="121">    <span class="s2">"allcaps_per_100w"</span><span class="p">,</span>
-</span><span data-line="122">    <span class="s2">"emoji_per_100w"</span><span class="p">,</span>
-</span><span data-line="123">    <span class="s2">"lowercase_start_share"</span><span class="p">,</span>
-</span><span data-line="124"><span class="p">)</span>
-</span><span data-line="125">
-</span><span data-line="126"><span class="c1">#: Habits that a text either shows or does not. A profile keeps the share of texts that do.</span>
-</span><span data-line="127"><span class="n">PRESENCE_FEATURES</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="128">    <span class="s2">"has_greeting"</span><span class="p">,</span>
-</span><span data-line="129">    <span class="s2">"has_signoff"</span><span class="p">,</span>
-</span><span data-line="130">    <span class="s2">"has_list"</span><span class="p">,</span>
-</span><span data-line="131">    <span class="s2">"has_heading"</span><span class="p">,</span>
-</span><span data-line="132">    <span class="s2">"has_bold"</span><span class="p">,</span>
-</span><span data-line="133">    <span class="s2">"has_code"</span><span class="p">,</span>
-</span><span data-line="134">    <span class="s2">"has_link"</span><span class="p">,</span>
-</span><span data-line="135">    <span class="s2">"has_dash"</span><span class="p">,</span>
-</span><span data-line="136">    <span class="s2">"has_semicolon"</span><span class="p">,</span>
-</span><span data-line="137">    <span class="s2">"has_exclamation"</span><span class="p">,</span>
-</span><span data-line="138">    <span class="s2">"has_emoji"</span><span class="p">,</span>
-</span><span data-line="139"><span class="p">)</span>
-</span><span data-line="140">
-</span><span data-line="141"><span class="n">_LEXICAL_DIVERSITY_WINDOW</span> <span class="o">=</span> <span class="mi">50</span>
-</span><span data-line="142"><span class="n">_SHORT_SENTENCE</span> <span class="o">=</span> <span class="mi">5</span>
-</span><span data-line="143"><span class="n">_LONG_SENTENCE</span> <span class="o">=</span> <span class="mi">30</span>
-</span><span data-line="144"><span class="n">_LONG_WORD</span> <span class="o">=</span> <span class="mi">7</span>
-</span><span data-line="145"><span class="n">_NGRAM_SIZES</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-</span><span data-line="146">
-</span><span data-line="147">
+</span><span data-line="34">    <span class="s2">"signoff_form"</span><span class="p">,</span>
+</span><span data-line="35">    <span class="s2">"unsigned"</span><span class="p">,</span>
+</span><span data-line="36">    <span class="s2">"words_of"</span><span class="p">,</span>
+</span><span data-line="37"><span class="p">]</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="c1">#: English function words: closed-class words whose rates depend on the writer and the</span>
+</span><span data-line="40"><span class="c1">#: register far more than on the topic.</span>
+</span><span data-line="41"><span class="n">FUNCTION_WORDS</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+</span><span data-line="42"><span class="w">    </span><span class="sd">"""a about above after again against all almost also although always am among an and</span>
+</span><span data-line="43"><span class="sd">    another any anyone anything are around as at be because been before being below</span>
+</span><span data-line="44"><span class="sd">    between both but by can cannot could did do does doing done down during each either</span>
+</span><span data-line="45"><span class="sd">    enough even ever every everyone everything few for from further had has have having</span>
+</span><span data-line="46"><span class="sd">    he her here hers herself him himself his how however i if in into is it its itself</span>
+</span><span data-line="47"><span class="sd">    just least less many may me might more most much must my myself neither never no</span>
+</span><span data-line="48"><span class="sd">    nobody none nor not nothing now of off often on once one only onto or other others</span>
+</span><span data-line="49"><span class="sd">    ought our ours ourselves out over own perhaps quite rather same shall she should</span>
+</span><span data-line="50"><span class="sd">    since so some someone something still such than that the their theirs them</span>
+</span><span data-line="51"><span class="sd">    themselves then there these they this those though through thus to too toward under</span>
+</span><span data-line="52"><span class="sd">    until up upon us very was we were what whatever when where whether which while who</span>
+</span><span data-line="53"><span class="sd">    whom whose why will with within without would yet you your yours yourself"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span data-line="54"><span class="p">)</span>
+</span><span data-line="55"><span class="n">_FUNCTION_WORD_SET</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">FUNCTION_WORDS</span><span class="p">)</span>
+</span><span data-line="56">
+</span><span data-line="57"><span class="n">_HEDGES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span data-line="58"><span class="w">    </span><span class="sd">"""maybe perhaps possibly probably apparently seemingly somewhat roughly arguably</span>
+</span><span data-line="59"><span class="sd">    presumably might could guess suppose seems seem appears appear likely unlikely</span>
+</span><span data-line="60"><span class="sd">    sort kind"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span data-line="61"><span class="p">)</span>
+</span><span data-line="62"><span class="n">_INTENSIFIERS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span data-line="63"><span class="w">    </span><span class="sd">"""very really extremely absolutely totally completely highly incredibly truly</span>
+</span><span data-line="64"><span class="sd">    definitely certainly super so quite utterly deeply hugely"""</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span data-line="65"><span class="p">)</span>
+</span><span data-line="66"><span class="n">_FIRST_SINGULAR</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"i me my mine myself"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="67"><span class="n">_FIRST_PLURAL</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"we us our ours ourselves"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="68"><span class="n">_SECOND_PERSON</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="s2">"you your yours yourself yourselves"</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="69">
+</span><span data-line="70"><span class="n">_WORD_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\W\d_]+(?:['’][^\W\d_]+)*"</span><span class="p">)</span>
+</span><span data-line="71"><span class="n">_SENTENCE_SPLIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[.!?…])[</span><span class="se">\"</span><span class="s2">')\]]*\s+(?=[</span><span class="se">\"</span><span class="s2">'(\[]?[A-Z0-9])|\n+"</span><span class="p">)</span>
+</span><span data-line="72"><span class="c1"># A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a</span>
+</span><span data-line="73"><span class="c1"># boundary before a blank line, list item, heading, quote or table row.</span>
+</span><span data-line="74"><span class="n">_HARD_WRAP_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=\S)[ \t]*\n(?![ \t]*(?:\n|[*+&gt;|#•-]\s|\d+[.)]\s))[ \t]*"</span><span class="p">)</span>
+</span><span data-line="75"><span class="n">_CONTRACTION_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\W\d_]+['’](?:s|t|re|ve|ll|d|m)\b"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+</span><span data-line="76"><span class="n">_EMOJI_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"[</span><span class="se">\U0001f300</span><span class="s2">-</span><span class="se">\U0001faff</span><span class="s2">☀-➿]|(?&lt;![</span><span class="se">\\</span><span class="s2">w:])[:;=]-?[)(DPp](?!</span><span class="se">\\</span><span class="s2">w)"</span><span class="p">)</span>
+</span><span data-line="77"><span class="n">_LIST_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(?:[-*+•]|\d+[.)])\s+\S"</span><span class="p">)</span>
+</span><span data-line="78"><span class="n">_HEADING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s{0,3}#{1,6}\s+\S"</span><span class="p">)</span>
+</span><span data-line="79"><span class="n">_BOLD_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\*\*[^*\n]+\*\*|__[^_\n]+__"</span><span class="p">)</span>
+</span><span data-line="80"><span class="n">_CODE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"```|~~~|`[^`\n]+`"</span><span class="p">)</span>
+</span><span data-line="81"><span class="n">_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://|\[[^\]]+\]\([^)]+\)"</span><span class="p">)</span>
+</span><span data-line="82">
+</span><span data-line="83"><span class="n">_GREETING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="84">    <span class="sa">r</span><span class="s2">"^(hi|hello|hey|heya|hiya|dear|greetings|good (?:morning|afternoon|evening|day)"</span>
+</span><span data-line="85">    <span class="sa">r</span><span class="s2">"|bonjour|salut|hola|ciao|yo)\b"</span><span class="p">,</span>
+</span><span data-line="86">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+</span><span data-line="87"><span class="p">)</span>
+</span><span data-line="88"><span class="n">_NAME_ONLY_GREETING_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?\s*[,:\-–—]\s*$"</span><span class="p">)</span>
+</span><span data-line="89"><span class="n">_SIGNOFF_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="90">    <span class="sa">r</span><span class="s2">"^(thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"</span>
+</span><span data-line="91">    <span class="sa">r</span><span class="s2">"|regards|best regards|kind regards|warm regards|warmly|sincerely|yours"</span>
+</span><span data-line="92">    <span class="sa">r</span><span class="s2">"|take care|talk soon|later|ciao|cordialement|bien à vous|a\+|à bientôt"</span>
+</span><span data-line="93">    <span class="sa">r</span><span class="s2">"|looking forward|hope (?:this|that) helps)\b"</span><span class="p">,</span>
+</span><span data-line="94">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+</span><span data-line="95"><span class="p">)</span>
+</span><span data-line="96">
+</span><span data-line="97"><span class="c1">#: Rates and averages, one number per text. ``None`` when the text is too short for it.</span>
+</span><span data-line="98"><span class="n">SCALAR_FEATURES</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="99">    <span class="s2">"words"</span><span class="p">,</span>
+</span><span data-line="100">    <span class="s2">"sentence_len_mean"</span><span class="p">,</span>
+</span><span data-line="101">    <span class="s2">"sentence_len_sd"</span><span class="p">,</span>
+</span><span data-line="102">    <span class="s2">"short_sentence_share"</span><span class="p">,</span>
+</span><span data-line="103">    <span class="s2">"long_sentence_share"</span><span class="p">,</span>
+</span><span data-line="104">    <span class="s2">"word_len_mean"</span><span class="p">,</span>
+</span><span data-line="105">    <span class="s2">"long_word_share"</span><span class="p">,</span>
+</span><span data-line="106">    <span class="s2">"paragraph_len_mean"</span><span class="p">,</span>
+</span><span data-line="107">    <span class="s2">"lexical_diversity"</span><span class="p">,</span>
+</span><span data-line="108">    <span class="s2">"function_word_share"</span><span class="p">,</span>
+</span><span data-line="109">    <span class="s2">"comma_per_100w"</span><span class="p">,</span>
+</span><span data-line="110">    <span class="s2">"semicolon_per_100w"</span><span class="p">,</span>
+</span><span data-line="111">    <span class="s2">"colon_per_100w"</span><span class="p">,</span>
+</span><span data-line="112">    <span class="s2">"dash_per_100w"</span><span class="p">,</span>
+</span><span data-line="113">    <span class="s2">"parenthesis_per_100w"</span><span class="p">,</span>
+</span><span data-line="114">    <span class="s2">"ellipsis_per_100w"</span><span class="p">,</span>
+</span><span data-line="115">    <span class="s2">"exclamation_per_100w"</span><span class="p">,</span>
+</span><span data-line="116">    <span class="s2">"question_per_100w"</span><span class="p">,</span>
+</span><span data-line="117">    <span class="s2">"contraction_per_100w"</span><span class="p">,</span>
+</span><span data-line="118">    <span class="s2">"first_singular_per_100w"</span><span class="p">,</span>
+</span><span data-line="119">    <span class="s2">"first_plural_per_100w"</span><span class="p">,</span>
+</span><span data-line="120">    <span class="s2">"second_person_per_100w"</span><span class="p">,</span>
+</span><span data-line="121">    <span class="s2">"hedge_per_100w"</span><span class="p">,</span>
+</span><span data-line="122">    <span class="s2">"intensifier_per_100w"</span><span class="p">,</span>
+</span><span data-line="123">    <span class="s2">"allcaps_per_100w"</span><span class="p">,</span>
+</span><span data-line="124">    <span class="s2">"emoji_per_100w"</span><span class="p">,</span>
+</span><span data-line="125">    <span class="s2">"lowercase_start_share"</span><span class="p">,</span>
+</span><span data-line="126"><span class="p">)</span>
+</span><span data-line="127">
+</span><span data-line="128"><span class="c1">#: Habits that a text either shows or does not. A profile keeps the share of texts that do.</span>
+</span><span data-line="129"><span class="n">PRESENCE_FEATURES</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="130">    <span class="s2">"has_greeting"</span><span class="p">,</span>
+</span><span data-line="131">    <span class="s2">"has_signoff"</span><span class="p">,</span>
+</span><span data-line="132">    <span class="s2">"has_list"</span><span class="p">,</span>
+</span><span data-line="133">    <span class="s2">"has_heading"</span><span class="p">,</span>
+</span><span data-line="134">    <span class="s2">"has_bold"</span><span class="p">,</span>
+</span><span data-line="135">    <span class="s2">"has_code"</span><span class="p">,</span>
+</span><span data-line="136">    <span class="s2">"has_link"</span><span class="p">,</span>
+</span><span data-line="137">    <span class="s2">"has_dash"</span><span class="p">,</span>
+</span><span data-line="138">    <span class="s2">"has_semicolon"</span><span class="p">,</span>
+</span><span data-line="139">    <span class="s2">"has_exclamation"</span><span class="p">,</span>
+</span><span data-line="140">    <span class="s2">"has_emoji"</span><span class="p">,</span>
+</span><span data-line="141"><span class="p">)</span>
+</span><span data-line="142">
+</span><span data-line="143"><span class="n">_LEXICAL_DIVERSITY_WINDOW</span> <span class="o">=</span> <span class="mi">50</span>
+</span><span data-line="144"><span class="n">_SHORT_SENTENCE</span> <span class="o">=</span> <span class="mi">5</span>
+</span><span data-line="145"><span class="n">_LONG_SENTENCE</span> <span class="o">=</span> <span class="mi">30</span>
+</span><span data-line="146"><span class="n">_LONG_WORD</span> <span class="o">=</span> <span class="mi">7</span>
+</span><span data-line="147"><span class="n">_NGRAM_SIZES</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span><span data-line="148">
+</span><span data-line="149">
 <div class="viewcode-block" id="words_of">
 <a class="viewcode-back" href="../../_autosummary/penlike.features.html#penlike.features.words_of">[docs]</a>
-</span><span data-line="148"><span class="k">def</span><span class="w"> </span><span class="nf">words_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="149"><span class="w">    </span><span class="sd">"""The words of a text, lowercased.</span>
-</span><span data-line="150">
-</span><span data-line="151"><span class="sd">    &gt;&gt;&gt; words_of("Don't Panic, it's fine.")</span>
-</span><span data-line="152"><span class="sd">    ["don't", 'panic', "it's", 'fine']</span>
-</span><span data-line="153"><span class="sd">    """</span>
-</span><span data-line="154">    <span class="k">return</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"’"</span><span class="p">,</span> <span class="s2">"'"</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">)]</span></div>
+</span><span data-line="150"><span class="k">def</span><span class="w"> </span><span class="nf">words_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="151"><span class="w">    </span><span class="sd">"""The words of a text, lowercased.</span>
+</span><span data-line="152">
+</span><span data-line="153"><span class="sd">    &gt;&gt;&gt; words_of("Don't Panic, it's fine.")</span>
+</span><span data-line="154"><span class="sd">    ["don't", 'panic', "it's", 'fine']</span>
+</span><span data-line="155"><span class="sd">    """</span>
+</span><span data-line="156">    <span class="k">return</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"’"</span><span class="p">,</span> <span class="s2">"'"</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">)]</span></div>
 
-</span><span data-line="155">
-</span><span data-line="156">
+</span><span data-line="157">
+</span><span data-line="158">
 <div class="viewcode-block" id="sentences_of">
 <a class="viewcode-back" href="../../_autosummary/penlike.features.html#penlike.features.sentences_of">[docs]</a>
-</span><span data-line="157"><span class="k">def</span><span class="w"> </span><span class="nf">sentences_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="158"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</span>
-</span><span data-line="159">
-</span><span data-line="160"><span class="sd">    A newline is still a boundary at a blank line and before a list item, heading,</span>
-</span><span data-line="161"><span class="sd">    quote or table row.</span>
-</span><span data-line="162">
-</span><span data-line="163"><span class="sd">    &gt;&gt;&gt; sentences_of("It works. Does it? Yes!")</span>
-</span><span data-line="164"><span class="sd">    ['It works.', 'Does it?', 'Yes!']</span>
-</span><span data-line="165"><span class="sd">    &gt;&gt;&gt; sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")</span>
-</span><span data-line="166"><span class="sd">    ['one sentence wrapped across lines.', 'Next.', '- item']</span>
-</span><span data-line="167"><span class="sd">    """</span>
-</span><span data-line="168">    <span class="n">text</span> <span class="o">=</span> <span class="n">_HARD_WRAP_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-</span><span data-line="169">    <span class="n">parts</span> <span class="o">=</span> <span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">_SENTENCE_SPLIT_RE</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
-</span><span data-line="170">    <span class="k">return</span> <span class="p">[</span><span class="n">part</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span> <span class="k">if</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">part</span><span class="p">)]</span></div>
+</span><span data-line="159"><span class="k">def</span><span class="w"> </span><span class="nf">sentences_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="160"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</span>
+</span><span data-line="161">
+</span><span data-line="162"><span class="sd">    A newline is still a boundary at a blank line and before a list item, heading,</span>
+</span><span data-line="163"><span class="sd">    quote or table row.</span>
+</span><span data-line="164">
+</span><span data-line="165"><span class="sd">    &gt;&gt;&gt; sentences_of("It works. Does it? Yes!")</span>
+</span><span data-line="166"><span class="sd">    ['It works.', 'Does it?', 'Yes!']</span>
+</span><span data-line="167"><span class="sd">    &gt;&gt;&gt; sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")</span>
+</span><span data-line="168"><span class="sd">    ['one sentence wrapped across lines.', 'Next.', '- item']</span>
+</span><span data-line="169"><span class="sd">    """</span>
+</span><span data-line="170">    <span class="n">text</span> <span class="o">=</span> <span class="n">_HARD_WRAP_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span data-line="171">    <span class="n">parts</span> <span class="o">=</span> <span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">_SENTENCE_SPLIT_RE</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+</span><span data-line="172">    <span class="k">return</span> <span class="p">[</span><span class="n">part</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span> <span class="k">if</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">part</span><span class="p">)]</span></div>
 
-</span><span data-line="171">
-</span><span data-line="172">
-</span><span data-line="173"><span class="k">def</span><span class="w"> </span><span class="nf">_per_100</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_words</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="174">    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">count</span> <span class="o">/</span> <span class="n">n_words</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_words</span> <span class="k">else</span> <span class="mf">0.0</span>
-</span><span data-line="175">
-</span><span data-line="176">
-</span><span data-line="177"><span class="k">def</span><span class="w"> </span><span class="nf">_moving_average_ttr</span><span class="p">(</span><span class="n">words</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="178"><span class="w">    </span><span class="sd">"""Moving-average type-token ratio: lexical diversity that does not depend on length."""</span>
-</span><span data-line="179">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">window</span><span class="p">:</span>
-</span><span data-line="180">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="181">    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">words</span><span class="p">[:</span><span class="n">window</span><span class="p">])</span>
-</span><span data-line="182">    <span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">/</span> <span class="n">window</span>
-</span><span data-line="183">    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="n">window</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="184">        <span class="n">gone</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">words</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="n">window</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
-</span><span data-line="185">        <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
-</span><span data-line="186">        <span class="k">if</span> <span class="ow">not</span> <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]:</span>
-</span><span data-line="187">            <span class="k">del</span> <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]</span>
-</span><span data-line="188">        <span class="n">counts</span><span class="p">[</span><span class="n">new</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="189">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">/</span> <span class="n">window</span>
-</span><span data-line="190">    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="n">total</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="n">window</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span>
-</span><span data-line="191">
-</span><span data-line="192">
-</span><span data-line="193"><span class="k">def</span><span class="w"> </span><span class="nf">_mask_names</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="194"><span class="w">    </span><span class="sd">"""Replace the capitalised words after the first ``after`` characters with ``&lt;name&gt;``."""</span>
-</span><span data-line="195">    <span class="n">head</span><span class="p">,</span> <span class="n">tail</span> <span class="o">=</span> <span class="n">line</span><span class="p">[:</span><span class="n">after</span><span class="p">],</span> <span class="n">line</span><span class="p">[</span><span class="n">after</span><span class="p">:]</span>
-</span><span data-line="196">    <span class="n">tail</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*"</span><span class="p">,</span> <span class="s2">"&lt;name&gt;"</span><span class="p">,</span> <span class="n">tail</span><span class="p">)</span>
-</span><span data-line="197">    <span class="k">return</span> <span class="n">head</span> <span class="o">+</span> <span class="n">tail</span>
-</span><span data-line="198">
-</span><span data-line="199">
-</span><span data-line="200"><span class="k">def</span><span class="w"> </span><span class="nf">_greeting</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="201"><span class="w">    </span><span class="sd">"""The opening line when it greets someone, with the name masked and the punctuation kept."""</span>
-</span><span data-line="202">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">:</span>
-</span><span data-line="203">        <span class="k">return</span> <span class="s2">""</span>
-</span><span data-line="204">    <span class="n">first</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="205">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">6</span><span class="p">:</span>
-</span><span data-line="206">        <span class="k">return</span> <span class="s2">""</span>
-</span><span data-line="207">    <span class="n">match</span> <span class="o">=</span> <span class="n">_GREETING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
-</span><span data-line="208">    <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
-</span><span data-line="209">        <span class="k">return</span> <span class="n">_mask_names</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="n">match</span><span class="o">.</span><span class="n">end</span><span class="p">())</span>
-</span><span data-line="210">    <span class="k">if</span> <span class="n">_NAME_ONLY_GREETING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="211">        <span class="k">return</span> <span class="n">_mask_names</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="212">    <span class="k">return</span> <span class="s2">""</span>
-</span><span data-line="213">
-</span><span data-line="214">
-</span><span data-line="215"><span class="k">def</span><span class="w"> </span><span class="nf">_signoff</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="216"><span class="w">    </span><span class="sd">"""The closing formula and the signature form, from the last few lines."""</span>
-</span><span data-line="217">    <span class="n">tail</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]]</span>
-</span><span data-line="218">    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tail</span><span class="p">):</span>
-</span><span data-line="219">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">5</span> <span class="ow">and</span> <span class="n">_SIGNOFF_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span data-line="220">            <span class="n">after</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">tail</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
-</span><span data-line="221">            <span class="n">signature</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="222">            <span class="k">if</span> <span class="n">after</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">isupper</span><span class="p">():</span>
-</span><span data-line="223">                <span class="n">signature</span> <span class="o">=</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="224">            <span class="k">return</span> <span class="n">line</span><span class="p">,</span> <span class="n">signature</span>
-</span><span data-line="225">    <span class="n">last</span> <span class="o">=</span> <span class="n">tail</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">tail</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span data-line="226">    <span class="k">if</span> <span class="n">last</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">last</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">last</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span> <span class="ow">and</span> <span class="n">last</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">isalpha</span><span class="p">():</span>
-</span><span data-line="227">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
-</span><span data-line="228">            <span class="k">return</span> <span class="s2">""</span><span class="p">,</span> <span class="n">last</span>
-</span><span data-line="229">    <span class="k">return</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span>
-</span><span data-line="230">
-</span><span data-line="231">
+</span><span data-line="173">
+</span><span data-line="174">
+</span><span data-line="175"><span class="k">def</span><span class="w"> </span><span class="nf">_per_100</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_words</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="176">    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">count</span> <span class="o">/</span> <span class="n">n_words</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_words</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span data-line="177">
+</span><span data-line="178">
+</span><span data-line="179"><span class="k">def</span><span class="w"> </span><span class="nf">_moving_average_ttr</span><span class="p">(</span><span class="n">words</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="180"><span class="w">    </span><span class="sd">"""Moving-average type-token ratio: lexical diversity that does not depend on length."""</span>
+</span><span data-line="181">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">window</span><span class="p">:</span>
+</span><span data-line="182">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="183">    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">words</span><span class="p">[:</span><span class="n">window</span><span class="p">])</span>
+</span><span data-line="184">    <span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">/</span> <span class="n">window</span>
+</span><span data-line="185">    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="n">window</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="186">        <span class="n">gone</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">words</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="n">window</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="187">        <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
+</span><span data-line="188">        <span class="k">if</span> <span class="ow">not</span> <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]:</span>
+</span><span data-line="189">            <span class="k">del</span> <span class="n">counts</span><span class="p">[</span><span class="n">gone</span><span class="p">]</span>
+</span><span data-line="190">        <span class="n">counts</span><span class="p">[</span><span class="n">new</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="191">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">/</span> <span class="n">window</span>
+</span><span data-line="192">    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="n">total</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="n">window</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span>
+</span><span data-line="193">
+</span><span data-line="194">
+</span><span data-line="195"><span class="k">def</span><span class="w"> </span><span class="nf">_mask_names</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="196"><span class="w">    </span><span class="sd">"""Replace the capitalised words after the first ``after`` characters with ``&lt;name&gt;``."""</span>
+</span><span data-line="197">    <span class="n">head</span><span class="p">,</span> <span class="n">tail</span> <span class="o">=</span> <span class="n">line</span><span class="p">[:</span><span class="n">after</span><span class="p">],</span> <span class="n">line</span><span class="p">[</span><span class="n">after</span><span class="p">:]</span>
+</span><span data-line="198">    <span class="n">tail</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*"</span><span class="p">,</span> <span class="s2">"&lt;name&gt;"</span><span class="p">,</span> <span class="n">tail</span><span class="p">)</span>
+</span><span data-line="199">    <span class="k">return</span> <span class="n">head</span> <span class="o">+</span> <span class="n">tail</span>
+</span><span data-line="200">
+</span><span data-line="201">
+</span><span data-line="202"><span class="k">def</span><span class="w"> </span><span class="nf">_greeting</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="203"><span class="w">    </span><span class="sd">"""The opening line when it greets someone, with the name masked and the punctuation kept."""</span>
+</span><span data-line="204">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">:</span>
+</span><span data-line="205">        <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="206">    <span class="n">first</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="207">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">6</span><span class="p">:</span>
+</span><span data-line="208">        <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="209">    <span class="n">match</span> <span class="o">=</span> <span class="n">_GREETING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+</span><span data-line="210">    <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+</span><span data-line="211">        <span class="k">return</span> <span class="n">_mask_names</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="n">match</span><span class="o">.</span><span class="n">end</span><span class="p">())</span>
+</span><span data-line="212">    <span class="k">if</span> <span class="n">_NAME_ONLY_GREETING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="213">        <span class="k">return</span> <span class="n">_mask_names</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="214">    <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="215">
+</span><span data-line="216">
+</span><span data-line="217"><span class="k">def</span><span class="w"> </span><span class="nf">_signoff</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="218"><span class="w">    </span><span class="sd">"""The closing formula and the signature form, from the last few lines."""</span>
+</span><span data-line="219">    <span class="n">tail</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]]</span>
+</span><span data-line="220">    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tail</span><span class="p">):</span>
+</span><span data-line="221">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">5</span> <span class="ow">and</span> <span class="n">_SIGNOFF_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="222">            <span class="n">after</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">tail</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
+</span><span data-line="223">            <span class="n">signature</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="224">            <span class="k">if</span> <span class="n">after</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">isupper</span><span class="p">():</span>
+</span><span data-line="225">                <span class="n">signature</span> <span class="o">=</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="226">            <span class="k">return</span> <span class="n">line</span><span class="p">,</span> <span class="n">signature</span>
+</span><span data-line="227">    <span class="n">last</span> <span class="o">=</span> <span class="n">tail</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">tail</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="228">    <span class="k">if</span> <span class="n">last</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">last</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&lt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">last</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span> <span class="ow">and</span> <span class="n">last</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">isalpha</span><span class="p">():</span>
+</span><span data-line="229">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+</span><span data-line="230">            <span class="k">return</span> <span class="s2">""</span><span class="p">,</span> <span class="n">last</span>
+</span><span data-line="231">    <span class="k">return</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span>
+</span><span data-line="232">
+</span><span data-line="233">
+</span><span data-line="234"><span class="n">_SIGNED_LINE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([,!.–—-]\s*)[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?)*\s*$"</span><span class="p">)</span>
+</span><span data-line="235">
+</span><span data-line="236">
+</span><span data-line="237"><span class="n">_NAME_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[–—]?\s*[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?){0,3}"</span><span class="p">)</span>
+</span><span data-line="238">
+</span><span data-line="239">
+<div class="viewcode-block" id="signoff_form">
+<a class="viewcode-back" href="../../_autosummary/penlike.features.html#penlike.features.signoff_form">[docs]</a>
+</span><span data-line="240"><span class="k">def</span><span class="w"> </span><span class="nf">signoff_form</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="241"><span class="w">    </span><span class="sd">"""A closing line with the name that signs it masked, as greetings are.</span>
+</span><span data-line="242">
+</span><span data-line="243"><span class="sd">    &gt;&gt;&gt; signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")</span>
+</span><span data-line="244"><span class="sd">    ('Best, &lt;name&gt;', 'Best Regards,')</span>
+</span><span data-line="245"><span class="sd">    """</span>
+</span><span data-line="246">    <span class="k">return</span> <span class="n">_SIGNED_LINE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\1&lt;name&gt;"</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span></div>
+
+</span><span data-line="247">
+</span><span data-line="248">
+<div class="viewcode-block" id="unsigned">
+<a class="viewcode-back" href="../../_autosummary/penlike.features.html#penlike.features.unsigned">[docs]</a>
+</span><span data-line="249"><span class="k">def</span><span class="w"> </span><span class="nf">unsigned</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="250"><span class="w">    </span><span class="sa">r</span><span class="sd">"""A text without the signature at its end; the closing formula stays.</span>
+</span><span data-line="251">
+</span><span data-line="252"><span class="sd">    By rule, over the last four lines: what follows a closing formula goes when it starts</span>
+</span><span data-line="253"><span class="sd">    with a short line, and so does a name on the formula's own line or alone at the end.</span>
+</span><span data-line="254"><span class="sd">    A name anywhere else in the text stays.</span>
+</span><span data-line="255">
+</span><span data-line="256"><span class="sd">    &gt;&gt;&gt; unsigned("It works.\n\nBest regards,\nQuinn Avery\nHarbour Office")</span>
+</span><span data-line="257"><span class="sd">    'It works.\n\nBest regards,'</span>
+</span><span data-line="258"><span class="sd">    &gt;&gt;&gt; unsigned("It works.\n\nCheers, Quinn"), unsigned("Thanks!\nThe rest will follow on Monday.")</span>
+</span><span data-line="259"><span class="sd">    ('It works.\n\nCheers,', 'Thanks!\nThe rest will follow on Monday.')</span>
+</span><span data-line="260"><span class="sd">    """</span>
+</span><span data-line="261">    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="262">    <span class="n">filled</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="263">    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">filled</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]:</span>
+</span><span data-line="264">        <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="265">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">5</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_SIGNOFF_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="266">            <span class="k">continue</span>
+</span><span data-line="267">        <span class="n">after</span> <span class="o">=</span> <span class="p">[</span><span class="n">lines</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">filled</span> <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">index</span><span class="p">]</span>
+</span><span data-line="268">        <span class="n">signed</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">after</span> <span class="ow">or</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="269">        <span class="k">if</span> <span class="ow">not</span> <span class="n">signed</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">4</span> <span class="ow">or</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="s2">".!?"</span><span class="p">):</span>
+</span><span data-line="270">            <span class="k">return</span> <span class="n">text</span>  <span class="c1"># a sentence follows, so the text goes on</span>
+</span><span data-line="271">        <span class="n">kept</span> <span class="o">=</span> <span class="n">_SIGNED_LINE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(),</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
+</span><span data-line="272">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">lines</span><span class="p">[:</span><span class="n">index</span><span class="p">],</span> <span class="n">kept</span><span class="p">])</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
+</span><span data-line="273">    <span class="k">if</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">filled</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+</span><span data-line="274">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
+</span><span data-line="275">    <span class="k">return</span> <span class="n">text</span></div>
+
+</span><span data-line="276">
+</span><span data-line="277">
 <div class="viewcode-block" id="measure">
 <a class="viewcode-back" href="../../_autosummary/penlike.features.html#penlike.features.measure">[docs]</a>
-</span><span data-line="232"><span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="233"><span class="w">    </span><span class="sd">"""Measure one text. Returns scalars, presence flags, forms and counters.</span>
-</span><span data-line="234">
-</span><span data-line="235"><span class="sd">    The result is JSON-ready. ``scalars`` holds one number per name in</span>
-</span><span data-line="236"><span class="sd">    :data:`SCALAR_FEATURES` (or ``None``), ``presence`` one boolean per name in</span>
-</span><span data-line="237"><span class="sd">    :data:`PRESENCE_FEATURES`.</span>
-</span><span data-line="238">
-</span><span data-line="239"><span class="sd">    &gt;&gt;&gt; m = measure("We shipped it; nobody noticed. Odd, really odd!")</span>
-</span><span data-line="240"><span class="sd">    &gt;&gt;&gt; m["n_words"], m["presence"]["has_semicolon"], m["scalars"]["exclamation_per_100w"]</span>
-</span><span data-line="241"><span class="sd">    (8, True, 12.5)</span>
-</span><span data-line="242"><span class="sd">    """</span>
-</span><span data-line="243">    <span class="n">prose</span> <span class="o">=</span> <span class="n">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span data-line="244">    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">prose</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
-</span><span data-line="245">    <span class="n">words</span> <span class="o">=</span> <span class="n">words_of</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
-</span><span data-line="246">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span>
-</span><span data-line="247">    <span class="n">sentences</span> <span class="o">=</span> <span class="n">sentences_of</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
-</span><span data-line="248">    <span class="n">sentence_lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">]</span>
-</span><span data-line="249">    <span class="n">paragraphs</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n\s*\n"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)</span> <span class="k">if</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">p</span><span class="p">)]</span>
-</span><span data-line="250">    <span class="n">greeting</span> <span class="o">=</span> <span class="n">_greeting</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-</span><span data-line="251">    <span class="n">signoff</span><span class="p">,</span> <span class="n">signature</span> <span class="o">=</span> <span class="n">_signoff</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-</span><span data-line="252">
-</span><span data-line="253">    <span class="n">raw_words</span> <span class="o">=</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
-</span><span data-line="254">    <span class="n">dashes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"—|–| -- | - "</span><span class="p">,</span> <span class="n">prose</span><span class="p">))</span>
-</span><span data-line="255">    <span class="n">counts</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="256">        <span class="s2">"comma"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">","</span><span class="p">),</span>
-</span><span data-line="257">        <span class="s2">"semicolon"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">";"</span><span class="p">),</span>
-</span><span data-line="258">        <span class="s2">"colon"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">":(?!\w)"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)),</span>
-</span><span data-line="259">        <span class="s2">"dash"</span><span class="p">:</span> <span class="n">dashes</span><span class="p">,</span>
-</span><span data-line="260">        <span class="s2">"parenthesis"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"("</span><span class="p">),</span>
-</span><span data-line="261">        <span class="s2">"ellipsis"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\.{3,}|…"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)),</span>
-</span><span data-line="262">        <span class="s2">"exclamation"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"!"</span><span class="p">),</span>
-</span><span data-line="263">        <span class="s2">"question"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"?"</span><span class="p">),</span>
-</span><span data-line="264">        <span class="s2">"contraction"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">_CONTRACTION_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)),</span>
-</span><span data-line="265">        <span class="s2">"first_singular"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_FIRST_SINGULAR</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
-</span><span data-line="266">        <span class="s2">"first_plural"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_FIRST_PLURAL</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
-</span><span data-line="267">        <span class="s2">"second_person"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_SECOND_PERSON</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
-</span><span data-line="268">        <span class="s2">"hedge"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_HEDGES</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
-</span><span data-line="269">        <span class="s2">"intensifier"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_INTENSIFIERS</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
-</span><span data-line="270">        <span class="s2">"allcaps"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">w</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span> <span class="ow">and</span> <span class="n">w</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"CODE"</span><span class="p">,</span> <span class="s2">"LINK"</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">raw_words</span><span class="p">),</span>
-</span><span data-line="271">        <span class="s2">"emoji"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">_EMOJI_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)),</span>
-</span><span data-line="272">    <span class="p">}</span>
-</span><span data-line="273">    <span class="n">function_words</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">_FUNCTION_WORD_SET</span><span class="p">)</span>
-</span><span data-line="274">
-</span><span data-line="275">    <span class="n">scalars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="276">        <span class="s2">"words"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
-</span><span data-line="277">        <span class="s2">"sentence_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="278">        <span class="s2">"sentence_len_sd"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="279">        <span class="s2">"short_sentence_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="280">        <span class="s2">"long_sentence_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="281">        <span class="s2">"word_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="282">        <span class="s2">"long_word_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="283">        <span class="s2">"paragraph_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="284">        <span class="s2">"lexical_diversity"</span><span class="p">:</span> <span class="n">_moving_average_ttr</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">_LEXICAL_DIVERSITY_WINDOW</span><span class="p">),</span>
-</span><span data-line="285">        <span class="s2">"function_word_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="286">        <span class="s2">"lowercase_start_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="287">    <span class="p">}</span>
-</span><span data-line="288">    <span class="k">if</span> <span class="n">sentence_lengths</span><span class="p">:</span>
-</span><span data-line="289">        <span class="n">k</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">)</span>
-</span><span data-line="290">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"sentence_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">fmean</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="291">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"sentence_len_sd"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="292">            <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">pstdev</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="293">        <span class="p">)</span>
-</span><span data-line="294">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"short_sentence_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
-</span><span data-line="295">            <span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&lt;=</span> <span class="n">_SHORT_SENTENCE</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">sentence_lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">k</span><span class="p">,</span> <span class="mi">4</span>
-</span><span data-line="296">        <span class="p">)</span>
-</span><span data-line="297">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"long_sentence_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
-</span><span data-line="298">            <span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&gt;=</span> <span class="n">_LONG_SENTENCE</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">sentence_lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">k</span><span class="p">,</span> <span class="mi">4</span>
-</span><span data-line="299">        <span class="p">)</span>
-</span><span data-line="300">        <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'([*_-•0123456789. "</span><span class="p">)[:</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">]</span>
-</span><span data-line="301">        <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">starts</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()]</span>
-</span><span data-line="302">        <span class="k">if</span> <span class="n">starts</span><span class="p">:</span>
-</span><span data-line="303">            <span class="n">scalars</span><span class="p">[</span><span class="s2">"lowercase_start_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
-</span><span data-line="304">                <span class="nb">sum</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">islower</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">starts</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="mi">4</span>
-</span><span data-line="305">            <span class="p">)</span>
-</span><span data-line="306">    <span class="k">if</span> <span class="n">n</span><span class="p">:</span>
-</span><span data-line="307">        <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"'"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">]</span>
-</span><span data-line="308">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"word_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">fmean</span><span class="p">(</span><span class="n">lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="309">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"long_word_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&gt;=</span> <span class="n">_LONG_WORD</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-</span><span data-line="310">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"function_word_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">function_words</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-</span><span data-line="311">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"paragraph_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">n</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paragraphs</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="312">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="313">        <span class="n">scalars</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_per_100w"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_per_100</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-</span><span data-line="314">
-</span><span data-line="315">    <span class="n">presence</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="316">        <span class="s2">"has_greeting"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">greeting</span><span class="p">),</span>
-</span><span data-line="317">        <span class="s2">"has_signoff"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">signoff</span><span class="p">),</span>
-</span><span data-line="318">        <span class="s2">"has_list"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">_LIST_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)),</span>
-</span><span data-line="319">        <span class="s2">"has_heading"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">_HEADING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)),</span>
-</span><span data-line="320">        <span class="s2">"has_bold"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_BOLD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
-</span><span data-line="321">        <span class="s2">"has_code"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_CODE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
-</span><span data-line="322">        <span class="s2">"has_link"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_LINK_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
-</span><span data-line="323">        <span class="s2">"has_dash"</span><span class="p">:</span> <span class="n">dashes</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="324">        <span class="s2">"has_semicolon"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"semicolon"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="325">        <span class="s2">"has_exclamation"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"exclamation"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="326">        <span class="s2">"has_emoji"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"emoji"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="327">    <span class="p">}</span>
-</span><span data-line="328">
-</span><span data-line="329">    <span class="n">ngrams</span><span class="p">:</span> <span class="n">Counter</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
-</span><span data-line="330">    <span class="k">for</span> <span class="n">sentence</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">:</span>
-</span><span data-line="331">        <span class="n">tokens</span> <span class="o">=</span> <span class="n">words_of</span><span class="p">(</span><span class="n">sentence</span><span class="p">)</span>
-</span><span data-line="332">        <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="n">_NGRAM_SIZES</span><span class="p">:</span>
-</span><span data-line="333">            <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="o">-</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="334">                <span class="n">gram</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">size</span><span class="p">]</span>
-</span><span data-line="335">                <span class="k">if</span> <span class="s2">"code"</span> <span class="ow">in</span> <span class="n">gram</span> <span class="ow">or</span> <span class="s2">"link"</span> <span class="ow">in</span> <span class="n">gram</span><span class="p">:</span>
-</span><span data-line="336">                    <span class="k">continue</span>
-</span><span data-line="337">                <span class="n">ngrams</span><span class="p">[</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">gram</span><span class="p">)]</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="338">    <span class="n">openers</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">)[:</span><span class="mi">2</span><span class="p">])</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="339">
-</span><span data-line="340">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="341">        <span class="s2">"n_words"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
-</span><span data-line="342">        <span class="s2">"n_sentences"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">sentences</span><span class="p">),</span>
-</span><span data-line="343">        <span class="s2">"n_paragraphs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">paragraphs</span><span class="p">),</span>
-</span><span data-line="344">        <span class="s2">"scalars"</span><span class="p">:</span> <span class="n">scalars</span><span class="p">,</span>
-</span><span data-line="345">        <span class="s2">"presence"</span><span class="p">:</span> <span class="n">presence</span><span class="p">,</span>
-</span><span data-line="346">        <span class="s2">"greeting"</span><span class="p">:</span> <span class="n">greeting</span><span class="p">,</span>
-</span><span data-line="347">        <span class="s2">"signoff"</span><span class="p">:</span> <span class="n">signoff</span><span class="p">,</span>
-</span><span data-line="348">        <span class="s2">"signature"</span><span class="p">:</span> <span class="n">signature</span><span class="p">,</span>
-</span><span data-line="349">        <span class="s2">"function_words"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">function_words</span><span class="p">),</span>
-</span><span data-line="350">        <span class="s2">"ngrams"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ngrams</span><span class="p">),</span>
-</span><span data-line="351">        <span class="s2">"openers"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">openers</span><span class="p">),</span>
-</span><span data-line="352">    <span class="p">}</span></div>
+</span><span data-line="278"><span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="279"><span class="w">    </span><span class="sd">"""Measure one text. Returns scalars, presence flags, forms and counters.</span>
+</span><span data-line="280">
+</span><span data-line="281"><span class="sd">    The result is JSON-ready. ``scalars`` holds one number per name in</span>
+</span><span data-line="282"><span class="sd">    :data:`SCALAR_FEATURES` (or ``None``), ``presence`` one boolean per name in</span>
+</span><span data-line="283"><span class="sd">    :data:`PRESENCE_FEATURES`.</span>
+</span><span data-line="284">
+</span><span data-line="285"><span class="sd">    &gt;&gt;&gt; m = measure("We shipped it; nobody noticed. Odd, really odd!")</span>
+</span><span data-line="286"><span class="sd">    &gt;&gt;&gt; m["n_words"], m["presence"]["has_semicolon"], m["scalars"]["exclamation_per_100w"]</span>
+</span><span data-line="287"><span class="sd">    (8, True, 12.5)</span>
+</span><span data-line="288"><span class="sd">    """</span>
+</span><span data-line="289">    <span class="n">prose</span> <span class="o">=</span> <span class="n">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="290">    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">prose</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="291">    <span class="n">words</span> <span class="o">=</span> <span class="n">words_of</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
+</span><span data-line="292">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span>
+</span><span data-line="293">    <span class="n">sentences</span> <span class="o">=</span> <span class="n">sentences_of</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
+</span><span data-line="294">    <span class="n">sentence_lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">]</span>
+</span><span data-line="295">    <span class="n">paragraphs</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n\s*\n"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)</span> <span class="k">if</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">p</span><span class="p">)]</span>
+</span><span data-line="296">    <span class="n">greeting</span> <span class="o">=</span> <span class="n">_greeting</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+</span><span data-line="297">    <span class="n">signoff</span><span class="p">,</span> <span class="n">signature</span> <span class="o">=</span> <span class="n">_signoff</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+</span><span data-line="298">
+</span><span data-line="299">    <span class="n">raw_words</span> <span class="o">=</span> <span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
+</span><span data-line="300">    <span class="n">dashes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"—|–| -- | - "</span><span class="p">,</span> <span class="n">prose</span><span class="p">))</span>
+</span><span data-line="301">    <span class="n">counts</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="302">        <span class="s2">"comma"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">","</span><span class="p">),</span>
+</span><span data-line="303">        <span class="s2">"semicolon"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">";"</span><span class="p">),</span>
+</span><span data-line="304">        <span class="s2">"colon"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">":(?!\w)"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)),</span>
+</span><span data-line="305">        <span class="s2">"dash"</span><span class="p">:</span> <span class="n">dashes</span><span class="p">,</span>
+</span><span data-line="306">        <span class="s2">"parenthesis"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"("</span><span class="p">),</span>
+</span><span data-line="307">        <span class="s2">"ellipsis"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\.{3,}|…"</span><span class="p">,</span> <span class="n">prose</span><span class="p">)),</span>
+</span><span data-line="308">        <span class="s2">"exclamation"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"!"</span><span class="p">),</span>
+</span><span data-line="309">        <span class="s2">"question"</span><span class="p">:</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"?"</span><span class="p">),</span>
+</span><span data-line="310">        <span class="s2">"contraction"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">_CONTRACTION_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)),</span>
+</span><span data-line="311">        <span class="s2">"first_singular"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_FIRST_SINGULAR</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
+</span><span data-line="312">        <span class="s2">"first_plural"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_FIRST_PLURAL</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
+</span><span data-line="313">        <span class="s2">"second_person"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_SECOND_PERSON</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
+</span><span data-line="314">        <span class="s2">"hedge"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_HEDGES</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
+</span><span data-line="315">        <span class="s2">"intensifier"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="ow">in</span> <span class="n">_INTENSIFIERS</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">),</span>
+</span><span data-line="316">        <span class="s2">"allcaps"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">w</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span> <span class="ow">and</span> <span class="n">w</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"CODE"</span><span class="p">,</span> <span class="s2">"LINK"</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">raw_words</span><span class="p">),</span>
+</span><span data-line="317">        <span class="s2">"emoji"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">_EMOJI_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">prose</span><span class="p">)),</span>
+</span><span data-line="318">    <span class="p">}</span>
+</span><span data-line="319">    <span class="n">function_words</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">_FUNCTION_WORD_SET</span><span class="p">)</span>
+</span><span data-line="320">
+</span><span data-line="321">    <span class="n">scalars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="322">        <span class="s2">"words"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
+</span><span data-line="323">        <span class="s2">"sentence_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="324">        <span class="s2">"sentence_len_sd"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="325">        <span class="s2">"short_sentence_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="326">        <span class="s2">"long_sentence_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="327">        <span class="s2">"word_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="328">        <span class="s2">"long_word_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="329">        <span class="s2">"paragraph_len_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="330">        <span class="s2">"lexical_diversity"</span><span class="p">:</span> <span class="n">_moving_average_ttr</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">_LEXICAL_DIVERSITY_WINDOW</span><span class="p">),</span>
+</span><span data-line="331">        <span class="s2">"function_word_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="332">        <span class="s2">"lowercase_start_share"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="333">    <span class="p">}</span>
+</span><span data-line="334">    <span class="k">if</span> <span class="n">sentence_lengths</span><span class="p">:</span>
+</span><span data-line="335">        <span class="n">k</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">)</span>
+</span><span data-line="336">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"sentence_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">fmean</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="337">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"sentence_len_sd"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="338">            <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">pstdev</span><span class="p">(</span><span class="n">sentence_lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="339">        <span class="p">)</span>
+</span><span data-line="340">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"short_sentence_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
+</span><span data-line="341">            <span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&lt;=</span> <span class="n">_SHORT_SENTENCE</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">sentence_lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">k</span><span class="p">,</span> <span class="mi">4</span>
+</span><span data-line="342">        <span class="p">)</span>
+</span><span data-line="343">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"long_sentence_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
+</span><span data-line="344">            <span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&gt;=</span> <span class="n">_LONG_SENTENCE</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">sentence_lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">k</span><span class="p">,</span> <span class="mi">4</span>
+</span><span data-line="345">        <span class="p">)</span>
+</span><span data-line="346">        <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'([*_-•0123456789. "</span><span class="p">)[:</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">]</span>
+</span><span data-line="347">        <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">starts</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()]</span>
+</span><span data-line="348">        <span class="k">if</span> <span class="n">starts</span><span class="p">:</span>
+</span><span data-line="349">            <span class="n">scalars</span><span class="p">[</span><span class="s2">"lowercase_start_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
+</span><span data-line="350">                <span class="nb">sum</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">islower</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">starts</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="mi">4</span>
+</span><span data-line="351">            <span class="p">)</span>
+</span><span data-line="352">    <span class="k">if</span> <span class="n">n</span><span class="p">:</span>
+</span><span data-line="353">        <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"'"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">]</span>
+</span><span data-line="354">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"word_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">fmean</span><span class="p">(</span><span class="n">lengths</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="355">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"long_word_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">x</span> <span class="o">&gt;=</span> <span class="n">_LONG_WORD</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">lengths</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span><span data-line="356">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"function_word_share"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">function_words</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span><span data-line="357">        <span class="n">scalars</span><span class="p">[</span><span class="s2">"paragraph_len_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">n</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paragraphs</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="358">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="359">        <span class="n">scalars</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_per_100w"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_per_100</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+</span><span data-line="360">
+</span><span data-line="361">    <span class="n">presence</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="362">        <span class="s2">"has_greeting"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">greeting</span><span class="p">),</span>
+</span><span data-line="363">        <span class="s2">"has_signoff"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">signoff</span><span class="p">),</span>
+</span><span data-line="364">        <span class="s2">"has_list"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">_LIST_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)),</span>
+</span><span data-line="365">        <span class="s2">"has_heading"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">_HEADING_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)),</span>
+</span><span data-line="366">        <span class="s2">"has_bold"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_BOLD_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
+</span><span data-line="367">        <span class="s2">"has_code"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_CODE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
+</span><span data-line="368">        <span class="s2">"has_link"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_LINK_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
+</span><span data-line="369">        <span class="s2">"has_dash"</span><span class="p">:</span> <span class="n">dashes</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="370">        <span class="s2">"has_semicolon"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"semicolon"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="371">        <span class="s2">"has_exclamation"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"exclamation"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="372">        <span class="s2">"has_emoji"</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"emoji"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="373">    <span class="p">}</span>
+</span><span data-line="374">
+</span><span data-line="375">    <span class="n">ngrams</span><span class="p">:</span> <span class="n">Counter</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span><span data-line="376">    <span class="k">for</span> <span class="n">sentence</span> <span class="ow">in</span> <span class="n">sentences</span><span class="p">:</span>
+</span><span data-line="377">        <span class="n">tokens</span> <span class="o">=</span> <span class="n">words_of</span><span class="p">(</span><span class="n">sentence</span><span class="p">)</span>
+</span><span data-line="378">        <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="n">_NGRAM_SIZES</span><span class="p">:</span>
+</span><span data-line="379">            <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="o">-</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="380">                <span class="n">gram</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">size</span><span class="p">]</span>
+</span><span data-line="381">                <span class="k">if</span> <span class="s2">"code"</span> <span class="ow">in</span> <span class="n">gram</span> <span class="ow">or</span> <span class="s2">"link"</span> <span class="ow">in</span> <span class="n">gram</span><span class="p">:</span>
+</span><span data-line="382">                    <span class="k">continue</span>
+</span><span data-line="383">                <span class="n">ngrams</span><span class="p">[</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">gram</span><span class="p">)]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="384">    <span class="n">openers</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">)[:</span><span class="mi">2</span><span class="p">])</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sentences</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words_of</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="385">
+</span><span data-line="386">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="387">        <span class="s2">"n_words"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
+</span><span data-line="388">        <span class="s2">"n_sentences"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">sentences</span><span class="p">),</span>
+</span><span data-line="389">        <span class="s2">"n_paragraphs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">paragraphs</span><span class="p">),</span>
+</span><span data-line="390">        <span class="s2">"scalars"</span><span class="p">:</span> <span class="n">scalars</span><span class="p">,</span>
+</span><span data-line="391">        <span class="s2">"presence"</span><span class="p">:</span> <span class="n">presence</span><span class="p">,</span>
+</span><span data-line="392">        <span class="s2">"greeting"</span><span class="p">:</span> <span class="n">greeting</span><span class="p">,</span>
+</span><span data-line="393">        <span class="s2">"signoff"</span><span class="p">:</span> <span class="n">signoff</span><span class="p">,</span>
+</span><span data-line="394">        <span class="s2">"signature"</span><span class="p">:</span> <span class="n">signature</span><span class="p">,</span>
+</span><span data-line="395">        <span class="s2">"function_words"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">function_words</span><span class="p">),</span>
+</span><span data-line="396">        <span class="s2">"ngrams"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ngrams</span><span class="p">),</span>
+</span><span data-line="397">        <span class="s2">"openers"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">openers</span><span class="p">),</span>
+</span><span data-line="398">    <span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -511,7 +564,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../../_static/documentation_options.js?v=0c446633"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

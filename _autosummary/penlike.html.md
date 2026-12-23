@@ -23,6 +23,7 @@ Everything a model holds is private and lives under the user’s data folder
 | [`assign`](#penlike.assign)(model, register, ids, \*[, data_dir, ...])   | File texts under a register by hand.                                                      |
 |------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | [`batches`](#penlike.batches)(model, \*[, register, size, ...])           | Write a register's texts into batch files for reader agents, and return their paths.      |
+| [`blend`](#penlike.blend)(model, sources, \*[, description, ...])       | Make a blend of two or more models, or change the weights of one.                         |
 | [`brief`](#penlike.brief)(\*[, like, style, channel, to, ...])          | Everything needed to write in an author's style, for one piece of writing.                |
 | [`build`](#penlike.build)([model, reference, situate, lam, ...])        | File every text under a register and measure each register's profile.                     |
 | [`check`](#penlike.check)(text, \*[, like, style, channel, to, ...])    | Measure a draft against the author's register and list what differs.                      |
@@ -133,6 +134,22 @@ note, another register’s batches) is left alone.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### penlike.blend(model, sources, `*`, description=None, data_dir=None, files=None)
+
+Make a blend of two or more models, or change the weights of one.
+
+Each of `sources` is `model`, `model=weight` or `model:register=weight`.
+Weights count relative to each other (`me=2 house=1` is two thirds and one third).
+Naming a register keeps that source on it; otherwise each source is routed by the
+situation, like a model on its own. One model may appear twice, with two registers.
+
+Only the recipe is saved. The blend is worked out from its sources at each use, so it
+follows them when they are rebuilt. Write with it as with any model:
+`brief --like <blend>`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
 
 Everything needed to write in an author’s style, for one piece of writing.
@@ -140,6 +157,10 @@ Everything needed to write in an author’s style, for one piece of writing.
 Routes the request to a register, then returns that register’s measured
 profile, the notes on it, and examples by the author. Read it before
 drafting; check the draft against the same register afterwards.
+
+For a blend the figures are averaged by weight, and the notes and examples are
+given source by source, each under its name. `warnings` lists where the sources
+are too far apart for the average to describe anybody.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -167,6 +188,10 @@ Each discrepancy gives the draft’s figure and the author’s usual one, so it 
 be acted on. `ok` is true when nothing differs by more than `threshold` of
 the author’s own spread. Passing the check means the measurable surface
 matches; it does not mean the draft would pass for the author’s.
+
+Against a blend, the discrepancies are from the weighted averages, and the
+function-word distance is given to each source on its own. A source with too few
+texts is not checked against and is named; when that is all of them, `ok` is false.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -204,7 +229,9 @@ Pick texts by the author to show as examples, for the register the request route
 Texts to the same readers come first, then a spread over readers and dates.
 `words` prefers examples near the length of what is to be written. A register
 of long texts gives up to three excerpts of about `words` words instead:
-whole paragraphs from the middle of a text, labelled with the text’s id.
+whole paragraphs from the middle of a text, labelled with the text’s id. A blend
+shares `n` out by weight, and every example names the source it is by and has the
+signature at its end removed.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -316,7 +343,8 @@ Record something about how the author writes that numbers do not capture.
 For example how they open a request, what they explain and what they assume,
 how they disagree. `source` says what the note rests on (text ids, such as
 `doc:3f2a...`); a note without one is filed as a hypothesis. `register` is
-`general` for what holds everywhere.
+`general` for what holds everywhere, and the only one on a blend, where a note
+says how a conflict between the sources was settled.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -379,7 +407,9 @@ Delete a model and everything in it. Without `yes` it only says what would go.
 The batch files made from its texts (see `batches`) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
 `left` and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed.
+deleted nor listed. The blends made from the model are listed under `used_by`: they
+stay, and cannot be used without it. A model that cannot be read is listed under
+`unread`, since it may be one of them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -406,6 +436,9 @@ Name a `style`, or describe the situation: the `channel` (email, github,
 …), whom it is `to`, the `audience` size (one, few, many, public), and
 whether it is a `reply`. With nothing given, the register with the most text
 is returned and marked as a fallback.
+
+In a blend every source is routed on its own. A `style` applies to the sources
+that have it, and `model:register+model:register` names one for each.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -459,6 +492,7 @@ Make a model the default, the one meant by “write like me”.
 
 | [`base`](penlike.base.html.md#module-penlike.base)           | The shared vocabulary: the document record, text cleaning, dates and the error type.      |
 |-------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`blending`](penlike.blending.html.md#module-penlike.blending)   | Blends: a recipe that names several models and how much of each to use.                   |
 | [`data`](penlike.data.html.md#module-penlike.data)           | The skills and agents shipped with penlike, as package data.                              |
 | [`features`](penlike.features.html.md#module-penlike.features)   | Measure how a text is written: the cheap tier, standard library only.                     |
 | [`mcp`](penlike.mcp.html.md#module-penlike.mcp)             | MCP over stdio: the same verbs, for local MCP clients.                                    |

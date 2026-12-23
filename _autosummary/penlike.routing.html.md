@@ -27,14 +27,15 @@ when more text arrives.
 
 ### Functions
 
-| [`dp_means`](#penlike.routing.dp_means)(vectors, \*, lam[, max_iter])            | Cluster vectors without fixing the number of clusters (DP-means).               |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`excerpt`](#penlike.routing.excerpt)(doc, \*, words)                           | A contiguous passage of about `words` words from the middle of a long text.     |
-| [`nearest`](#penlike.routing.nearest)(vector, centroids)                        | The closest centroid to a vector, and the distance to it.                       |
-| [`propose`](#penlike.routing.propose)(docs, vectors, \*[, lam, min_size, ...])  | Look inside each register for separate groups of texts that could be registers. |
-| [`route`](#penlike.routing.route)(registers, docs, \*[, style, channel, ...]) | Choose the register for a piece of writing, and say why.                        |
-| [`select_exemplars`](#penlike.routing.select_exemplars)(docs, \*[, n, to, words, ...])   | Pick the texts to show as examples of a register.                               |
-| [`situate`](#penlike.routing.situate)(doc)                                      | The situational register of a document, from its metadata alone.                |
+| [`dp_means`](#penlike.routing.dp_means)(vectors, \*, lam[, max_iter])            | Cluster vectors without fixing the number of clusters (DP-means).                                                                |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| [`excerpt`](#penlike.routing.excerpt)(doc, \*, words)                           | A contiguous passage of about `words` words from the middle of a long text.                                                      |
+| [`has_style`](#penlike.routing.has_style)(registers, style)                       | Whether a register that holds texts answers to `style`, by the rule of [`route()`](#penlike.routing.route). |
+| [`nearest`](#penlike.routing.nearest)(vector, centroids)                        | The closest centroid to a vector, and the distance to it.                                                                        |
+| [`propose`](#penlike.routing.propose)(docs, vectors, \*[, lam, min_size, ...])  | Look inside each register for separate groups of texts that could be registers.                                                  |
+| [`route`](#penlike.routing.route)(registers, docs, \*[, style, channel, ...]) | Choose the register for a piece of writing, and say why.                                                                         |
+| [`select_exemplars`](#penlike.routing.select_exemplars)(docs, \*[, n, to, words, ...])   | Pick the texts to show as examples of a register.                                                                                |
+| [`situate`](#penlike.routing.situate)(doc)                                      | The situational register of a document, from its metadata alone.                                                                 |
 
 ### penlike.routing.DEFAULT_LAM *= 1.25*
 
@@ -74,6 +75,18 @@ the text has nothing to cut.
 
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### penlike.routing.has_style(registers, style)
+
+Whether a register that holds texts answers to `style`, by the rule of [`route()`](#penlike.routing.route).
+
+```pycon
+>>> has_style({"email.one": {"n_docs": 3}}, "one"), has_style({"email.one": {}}, "one")
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### penlike.routing.nearest(vector, centroids)
 

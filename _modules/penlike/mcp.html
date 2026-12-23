@@ -64,6 +64,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../_autosummary/penlike.html">penlike</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/penlike.mcp.html">penlike.mcp</a></li>
@@ -145,49 +146,51 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="20">    <span class="s2">"Models of how an author, a group or a corpus writes, register by register. Call "</span>
 </span><span data-line="21">    <span class="s2">"`brief` before writing in someone's style: it chooses the register and returns the "</span>
 </span><span data-line="22">    <span class="s2">"measured profile, the notes and examples. Call `check` on the draft and revise what "</span>
-</span><span data-line="23">    <span class="s2">"it reports, at most twice. Examples are private: take the style from them, never "</span>
-</span><span data-line="24">    <span class="s2">"quote them. Passing `check` does not mean a text would pass for the author's. Write "</span>
-</span><span data-line="25">    <span class="s2">"in a person's style only for that person or with their agreement."</span>
-</span><span data-line="26"><span class="p">)</span>
-</span><span data-line="27">
-</span><span data-line="28">
+</span><span data-line="23">    <span class="s2">"it reports, at most twice. `blend` saves a mix of models by weight, used by the same "</span>
+</span><span data-line="24">    <span class="s2">"verbs as one model; say that a text was written in a blend, and of whom, and keep the "</span>
+</span><span data-line="25">    <span class="s2">"condition of every source's basis. Examples are private: take the style from them, never "</span>
+</span><span data-line="26">    <span class="s2">"quote them. Passing `check` does not mean a text would pass for the author's. Write "</span>
+</span><span data-line="27">    <span class="s2">"in a person's style only for that person or with their agreement."</span>
+</span><span data-line="28"><span class="p">)</span>
+</span><span data-line="29">
+</span><span data-line="30">
 <div class="viewcode-block" id="tool_names">
 <a class="viewcode-back" href="../../_autosummary/penlike.mcp.html#penlike.mcp.tool_names">[docs]</a>
-</span><span data-line="29"><span class="k">def</span><span class="w"> </span><span class="nf">tool_names</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="30"><span class="w">    </span><span class="sd">"""The verbs exposed over MCP: all of them but those that reach into the host."""</span>
-</span><span data-line="31">    <span class="k">return</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="vm">__name__</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TOOLS</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="s2">"mutates_host"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span></div>
+</span><span data-line="31"><span class="k">def</span><span class="w"> </span><span class="nf">tool_names</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="32"><span class="w">    </span><span class="sd">"""The verbs exposed over MCP: all of them but those that reach into the host."""</span>
+</span><span data-line="33">    <span class="k">return</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="vm">__name__</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TOOLS</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="s2">"mutates_host"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span></div>
 
-</span><span data-line="32">
-</span><span data-line="33">
+</span><span data-line="34">
+</span><span data-line="35">
 <div class="viewcode-block" id="mk_server">
 <a class="viewcode-back" href="../../_autosummary/penlike.mcp.html#penlike.mcp.mk_server">[docs]</a>
-</span><span data-line="34"><span class="k">def</span><span class="w"> </span><span class="nf">mk_server</span><span class="p">():</span>
-</span><span data-line="35"><span class="w">    </span><span class="sd">"""A FastMCP server over the exposed verbs (not started)."""</span>
-</span><span data-line="36">    <span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_server</span>
-</span><span data-line="37">
-</span><span data-line="38">    <span class="n">exposed</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">tool_names</span><span class="p">())</span>
-</span><span data-line="39">    <span class="k">return</span> <span class="n">mk_mcp_server</span><span class="p">(</span>
-</span><span data-line="40">        <span class="p">[</span><span class="n">without</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TOOLS</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="vm">__name__</span> <span class="ow">in</span> <span class="n">exposed</span><span class="p">],</span>
-</span><span data-line="41">        <span class="n">name</span><span class="o">=</span><span class="s2">"penlike"</span><span class="p">,</span>
-</span><span data-line="42">        <span class="n">instructions</span><span class="o">=</span><span class="n">INSTRUCTIONS</span><span class="p">,</span>
-</span><span data-line="43">    <span class="p">)</span></div>
+</span><span data-line="36"><span class="k">def</span><span class="w"> </span><span class="nf">mk_server</span><span class="p">():</span>
+</span><span data-line="37"><span class="w">    </span><span class="sd">"""A FastMCP server over the exposed verbs (not started)."""</span>
+</span><span data-line="38">    <span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_server</span>
+</span><span data-line="39">
+</span><span data-line="40">    <span class="n">exposed</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">tool_names</span><span class="p">())</span>
+</span><span data-line="41">    <span class="k">return</span> <span class="n">mk_mcp_server</span><span class="p">(</span>
+</span><span data-line="42">        <span class="p">[</span><span class="n">without</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TOOLS</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="vm">__name__</span> <span class="ow">in</span> <span class="n">exposed</span><span class="p">],</span>
+</span><span data-line="43">        <span class="n">name</span><span class="o">=</span><span class="s2">"penlike"</span><span class="p">,</span>
+</span><span data-line="44">        <span class="n">instructions</span><span class="o">=</span><span class="n">INSTRUCTIONS</span><span class="p">,</span>
+</span><span data-line="45">    <span class="p">)</span></div>
 
-</span><span data-line="44">
-</span><span data-line="45">
+</span><span data-line="46">
+</span><span data-line="47">
 <div class="viewcode-block" id="main">
 <a class="viewcode-back" href="../../_autosummary/penlike.mcp.html#penlike.mcp.main">[docs]</a>
-</span><span data-line="46"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pragma: no cover - a blocking server loop</span>
-</span><span data-line="47"><span class="w">    </span><span class="sd">"""Serve over stdio. The ``penlike-mcp`` console script."""</span>
-</span><span data-line="48">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="49">        <span class="n">server</span> <span class="o">=</span> <span class="n">mk_server</span><span class="p">()</span>
-</span><span data-line="50">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span data-line="51">        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"penlike-mcp needs the mcp extra: pip install 'penlike[mcp]'"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-</span><span data-line="52">    <span class="n">server</span><span class="o">.</span><span class="n">run</span><span class="p">()</span></div>
+</span><span data-line="48"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pragma: no cover - a blocking server loop</span>
+</span><span data-line="49"><span class="w">    </span><span class="sd">"""Serve over stdio. The ``penlike-mcp`` console script."""</span>
+</span><span data-line="50">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="51">        <span class="n">server</span> <span class="o">=</span> <span class="n">mk_server</span><span class="p">()</span>
+</span><span data-line="52">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="53">        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"penlike-mcp needs the mcp extra: pip install 'penlike[mcp]'"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+</span><span data-line="54">    <span class="n">server</span><span class="o">.</span><span class="n">run</span><span class="p">()</span></div>
 
-</span><span data-line="53">
-</span><span data-line="54">
-</span><span data-line="55"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>  <span class="c1"># pragma: no cover</span>
-</span><span data-line="56">    <span class="n">main</span><span class="p">()</span>
+</span><span data-line="55">
+</span><span data-line="56">
+</span><span data-line="57"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>  <span class="c1"># pragma: no cover</span>
+</span><span data-line="58">    <span class="n">main</span><span class="p">()</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -215,7 +218,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../../_static/documentation_options.js?v=0c446633"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

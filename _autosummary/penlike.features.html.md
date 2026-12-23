@@ -31,6 +31,8 @@ The word lists are English. On other languages the language-neutral features
 | [`measure`](#penlike.features.measure)(text)      | Measure one text.                                                                    |
 |---------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | [`sentences_of`](#penlike.features.sentences_of)(text) | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
+| [`signoff_form`](#penlike.features.signoff_form)(line) | A closing line with the name that signs it masked, as greetings are.                 |
+| [`unsigned`](#penlike.features.unsigned)(text)     | A text without the signature at its end; the closing formula stays.                  |
 | [`words_of`](#penlike.features.words_of)(text)     | The words of a text, lowercased.                                                     |
 
 ### penlike.features.FUNCTION_WORDS *= ('a', 'about', 'above', 'after', 'again', 'against', 'all', 'almost', 'also', 'although', 'always', 'am', 'among', 'an', 'and', 'another', 'any', 'anyone', 'anything', 'are', 'around', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'cannot', 'could', 'did', 'do', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'enough', 'even', 'ever', 'every', 'everyone', 'everything', 'few', 'for', 'from', 'further', 'had', 'has', 'have', 'having', 'he', 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'however', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'itself', 'just', 'least', 'less', 'many', 'may', 'me', 'might', 'more', 'most', 'much', 'must', 'my', 'myself', 'neither', 'never', 'no', 'nobody', 'none', 'nor', 'not', 'nothing', 'now', 'of', 'off', 'often', 'on', 'once', 'one', 'only', 'onto', 'or', 'other', 'others', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'perhaps', 'quite', 'rather', 'same', 'shall', 'she', 'should', 'since', 'so', 'some', 'someone', 'something', 'still', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'though', 'through', 'thus', 'to', 'too', 'toward', 'under', 'until', 'up', 'upon', 'us', 'very', 'was', 'we', 'were', 'what', 'whatever', 'when', 'where', 'whether', 'which', 'while', 'who', 'whom', 'whose', 'why', 'will', 'with', 'within', 'without', 'would', 'yet', 'you', 'your', 'yours', 'yourself')*
@@ -82,6 +84,36 @@ quote or table row.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### penlike.features.signoff_form(line)
+
+A closing line with the name that signs it masked, as greetings are.
+
+```pycon
+>>> signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")
+('Best, <name>', 'Best Regards,')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.features.unsigned(text)
+
+A text without the signature at its end; the closing formula stays.
+
+By rule, over the last four lines: what follows a closing formula goes when it starts
+with a short line, and so does a name on the formula’s own line or alone at the end.
+A name anywhere else in the text stays.
+
+```pycon
+>>> unsigned("It works.\n\nBest regards,\nQuinn Avery\nHarbour Office")
+'It works.\n\nBest regards,'
+>>> unsigned("It works.\n\nCheers, Quinn"), unsigned("Thanks!\nThe rest will follow on Monday.")
+('It works.\n\nCheers,', 'Thanks!\nThe rest will follow on Monday.')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### penlike.features.words_of(text)
 

@@ -18,6 +18,9 @@ root, one folder per kind of data:
     work/<name>/...                 batch files handed to reader agents
 ```
 
+A blend is a model too: its `model.json` is the recipe (its sources and their weights),
+and it has no other file but the notes on it.
+
 The data root is the `data_dir` argument, else `$PENLIKE_DATA_DIR`, else
 `~/.local/share/penlike` (`$XDG_DATA_HOME` and `%LOCALAPPDATA%` are honoured).
 

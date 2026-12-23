@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="_autosummary/penlike.html">penlike</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.features.html">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/penlike.mcp.html">penlike.mcp</a></li>
@@ -146,7 +147,7 @@ machine-readable copies of this documentation.</p>
 <p>Skills are folders holding a <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> (the <a class="reference external" href="https://agentskills.io">Agent Skills</a> format): a description that tells an agent when to use it and a body with the procedure. Install one into your agent with <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">skill</span></code> (any host: <code class="docutils literal notranslate"><span class="pre">--agent</span> <span class="pre">claude-code</span></code>, <code class="docutils literal notranslate"><span class="pre">copilot</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span></code>, <code class="docutils literal notranslate"><span class="pre">codex</span></code>, <code class="docutils literal notranslate"><span class="pre">gemini</span></code>), or use the copy bundled in the wheel.</p>
 <section id="penlike">
 <h3><code class="docutils literal notranslate"><span class="pre">penlike</span></code><a class="headerlink" href="#penlike" title="Link to this heading">#</a></h3>
-<p>Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to “write like me”, “write this in my voice”, “make this sound like me”, “rewrite this the way I write”, “write like <author>”, “write this in <style> style”, “in my technical-writing register”, “translate this into my style”, or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user’s own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.</p>
+<p>Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to “write like me”, “write this in my voice”, “make this sound like me”, “rewrite this the way I write”, “write like <author>”, “write this in <style> style”, “in my technical-writing register”, “half me, half <author>”, “translate this into my style”, or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user’s own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">gh<span class="w"> </span>skill<span class="w"> </span>install<span class="w"> </span>addaix/penlike<span class="w"> </span>penlike<span class="w"> </span>--agent<span class="w"> </span>claude-code
 </span></pre></div>
 </div>
@@ -154,7 +155,7 @@ machine-readable copies of this documentation.</p>
 </section>
 <section id="penlike-model">
 <h3><code class="docutils literal notranslate"><span class="pre">penlike-model</span></code><a class="headerlink" href="#penlike-model" title="Link to this heading">#</a></h3>
-<p>Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to “build a model of how I write”, “make a write-like-me model”, “model this author’s style”, “model our house style”, “learn my writing style from my emails”, “what registers do I have”, “name this register”, “split or merge these styles”, “add notes on how I write”, “update my style model with new texts”, “show my style model”, or “delete the model”. Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.</p>
+<p>Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to “build a model of how I write”, “make a write-like-me model”, “model this author’s style”, “model our house style”, “learn my writing style from my emails”, “what registers do I have”, “name this register”, “split or merge these styles”, “blend these two styles”, “mix my style with X”, “add notes on how I write”, “update my style model with new texts”, “show my style model”, or “delete the model”. Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">gh<span class="w"> </span>skill<span class="w"> </span>install<span class="w"> </span>addaix/penlike<span class="w"> </span>penlike-model<span class="w"> </span>--agent<span class="w"> </span>claude-code
 </span></pre></div>
 </div>
@@ -230,7 +231,7 @@ machine-readable copies of this documentation.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="_static/documentation_options.js?v=0c446633"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

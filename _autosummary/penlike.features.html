@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="penlike.html">penlike</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="penlike.base.html">penlike.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="penlike.blending.html">penlike.blending</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.data.html">penlike.data</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">penlike.features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="penlike.mcp.html">penlike.mcp</a></li>
@@ -98,6 +99,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.features.SCALAR_FEATURES"><code class="docutils literal notranslate"><span class="pre">SCALAR_FEATURES</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.measure"><code class="docutils literal notranslate"><span class="pre">measure()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.sentences_of"><code class="docutils literal notranslate"><span class="pre">sentences_of()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.features.signoff_form"><code class="docutils literal notranslate"><span class="pre">signoff_form()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.features.unsigned"><code class="docutils literal notranslate"><span class="pre">unsigned()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.words_of"><code class="docutils literal notranslate"><span class="pre">words_of()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -180,6 +183,12 @@ and openings and closings are where an individual is most recognisable.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.sentences_of" title="penlike.features.sentences_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sentences_of</span></code></a>(text)</p></td>
 <td><p>Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.signoff_form" title="penlike.features.signoff_form"><code class="xref py py-obj docutils literal notranslate"><span class="pre">signoff_form</span></code></a>(line)</p></td>
+<td><p>A closing line with the name that signs it masked, as greetings are.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.unsigned" title="penlike.features.unsigned"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unsigned</span></code></a>(text)</p></td>
+<td><p>A text without the signature at its end; the closing formula stays.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.words_of" title="penlike.features.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(text)</p></td>
 <td><p>The words of a text, lowercased.</p></td>
 </tr>
@@ -249,6 +258,41 @@ quote or table row.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="penlike.features.signoff_form">
+<span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">signoff_form</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#signoff_form"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.signoff_form" title="Link to this definition">#</a></dt>
+<dd><p>A closing line with the name that signs it masked, as greetings are.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Best, Quinn Avery"</span><span class="p">),</span> <span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Best Regards,"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('Best, &lt;name&gt;', 'Best Regards,')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="penlike.features.unsigned">
+<span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">unsigned</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#unsigned"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.unsigned" title="Link to this definition">#</a></dt>
+<dd><p>A text without the signature at its end; the closing formula stays.</p>
+<p>By rule, over the last four lines: what follows a closing formula goes when it starts
+with a short line, and so does a name on the formula’s own line or alone at the end.
+A name anywhere else in the text stays.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">unsigned</span><span class="p">(</span><span class="s2">"It works.</span><span class="se">\n\n</span><span class="s2">Best regards,</span><span class="se">\n</span><span class="s2">Quinn Avery</span><span class="se">\n</span><span class="s2">Harbour Office"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'It works.\n\nBest regards,'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">unsigned</span><span class="p">(</span><span class="s2">"It works.</span><span class="se">\n\n</span><span class="s2">Cheers, Quinn"</span><span class="p">),</span> <span class="n">unsigned</span><span class="p">(</span><span class="s2">"Thanks!</span><span class="se">\n</span><span class="s2">The rest will follow on Monday."</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">('It works.\n\nCheers,', 'Thanks!\nThe rest will follow on Monday.')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="penlike.features.words_of">
 <span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">words_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#words_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.words_of" title="Link to this definition">#</a></dt>
 <dd><p>The words of a text, lowercased.</p>
@@ -305,7 +349,7 @@ quote or table row.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
+      <script src="../_static/documentation_options.js?v=0c446633"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -13,7 +13,7 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 
 ### `penlike`
 
-Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to "write like me", "write this in my voice", "make this sound like me", "rewrite this the way I write", "write like <author>", "write this in <style> style", "in my technical-writing register", "translate this into my style", or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user's own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
+Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to "write like me", "write this in my voice", "make this sound like me", "rewrite this the way I write", "write like <author>", "write this in <style> style", "in my technical-writing register", "half me, half <author>", "translate this into my style", or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user's own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
 
 ```bash
 gh skill install addaix/penlike penlike --agent claude-code
@@ -23,7 +23,7 @@ Source: [`penlike/data/skills/penlike`](https://github.com/addaix/penlike/tree/H
 
 ### `penlike-model`
 
-Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to "build a model of how I write", "make a write-like-me model", "model this author's style", "model our house style", "learn my writing style from my emails", "what registers do I have", "name this register", "split or merge these styles", "add notes on how I write", "update my style model with new texts", "show my style model", or "delete the model". Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
+Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to "build a model of how I write", "make a write-like-me model", "model this author's style", "model our house style", "learn my writing style from my emails", "what registers do I have", "name this register", "split or merge these styles", "blend these two styles", "mix my style with X", "add notes on how I write", "update my style model with new texts", "show my style model", or "delete the model". Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
 
 ```bash
 gh skill install addaix/penlike penlike-model --agent claude-code

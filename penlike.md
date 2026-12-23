@@ -1,4 +1,4 @@
-> built 2026-12-23 02:52 UTC from 9ecbd16 (main) · penlike 0.0.10. Details: build_info.json
+> built 2026-12-23 13:12 UTC from d7f4030 (main) · penlike 0.0.11. Details: build_info.json
 
 # index.html.md
 
@@ -113,6 +113,30 @@ A proposal is a question: you name the register, or decline. A named register ke
 | `--to ada@example.org`            | the one you have used most with that reader   |
 | `--channel email --audience many` | the one for that situation                    |
 | nothing                           | the largest, and the brief says it is a guess |
+
+## Blend styles
+
+A blend is a mix of two or more models, by weight. Use it wherever one model goes:
+
+```bash
+penlike blend warm-docs me=2 house-style=1 --description "our docs, a little more like me"
+penlike brief --like warm-docs --channel document
+penlike check draft.md --like warm-docs
+```
+
+Weights count relative to each other: `me=2 house-style=1` is two thirds and one third. `me:email.one=2` keeps a source on one register, and one model can appear twice with two registers. The same command with other weights changes the blend; `penlike remove` deletes it and leaves its sources alone.
+
+| Part of a model                             | In a blend                                                                                                                                                                   |
+|---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| figures (lengths, rates, habits)            | averaged by weight, with each source’s own figure next to the average                                                                                                        |
+| figures too far apart                       | reported as a warning: the average is a style nobody has, so pick one source’s figure                                                                                        |
+| notes                                       | not merged: shown whole under their source’s name, heaviest first; that order settles a contradiction between two sourced observations, and a hypothesis never wins over one |
+| greetings, closing formulas, word sequences | kept, each with the name of its source; the names that sign them are left out                                                                                                |
+| examples                                    | shared out by weight, each with the name of its author and without the signature at its end                                                                                  |
+| a source with too few texts                 | left out of the averages and the check, and named; when that is every source, the check does not pass                                                                        |
+| basis                                       | every source’s condition holds; none replaces another                                                                                                                        |
+
+Only the recipe is saved. A blend is worked out from its sources at each use: rebuild a source and the blend follows; remove one and the blend stops with an error that names it, even if another model later takes its name.
 
 ## One person, a group, a corpus
 
@@ -230,6 +254,7 @@ Everything a model holds is private and lives under the user’s data folder
 | [`assign`](_autosummary/penlike.html.md#penlike.assign)(model, register, ids, \*[, data_dir, ...])   | File texts under a register by hand.                                                      |
 |------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | [`batches`](_autosummary/penlike.html.md#penlike.batches)(model, \*[, register, size, ...])           | Write a register's texts into batch files for reader agents, and return their paths.      |
+| [`blend`](_autosummary/penlike.html.md#penlike.blend)(model, sources, \*[, description, ...])       | Make a blend of two or more models, or change the weights of one.                         |
 | [`brief`](_autosummary/penlike.html.md#penlike.brief)(\*[, like, style, channel, to, ...])          | Everything needed to write in an author's style, for one piece of writing.                |
 | [`build`](_autosummary/penlike.html.md#penlike.build)([model, reference, situate, lam, ...])        | File every text under a register and measure each register's profile.                     |
 | [`check`](_autosummary/penlike.html.md#penlike.check)(text, \*[, like, style, channel, to, ...])    | Measure a draft against the author's register and list what differs.                      |
@@ -340,6 +365,22 @@ note, another register’s batches) is left alone.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### penlike.blend(model, sources, `*`, description=None, data_dir=None, files=None)
+
+Make a blend of two or more models, or change the weights of one.
+
+Each of `sources` is `model`, `model=weight` or `model:register=weight`.
+Weights count relative to each other (`me=2 house=1` is two thirds and one third).
+Naming a register keeps that source on it; otherwise each source is routed by the
+situation, like a model on its own. One model may appear twice, with two registers.
+
+Only the recipe is saved. The blend is worked out from its sources at each use, so it
+follows them when they are rebuilt. Write with it as with any model:
+`brief --like <blend>`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
 
 Everything needed to write in an author’s style, for one piece of writing.
@@ -347,6 +388,10 @@ Everything needed to write in an author’s style, for one piece of writing.
 Routes the request to a register, then returns that register’s measured
 profile, the notes on it, and examples by the author. Read it before
 drafting; check the draft against the same register afterwards.
+
+For a blend the figures are averaged by weight, and the notes and examples are
+given source by source, each under its name. `warnings` lists where the sources
+are too far apart for the average to describe anybody.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -374,6 +419,10 @@ Each discrepancy gives the draft’s figure and the author’s usual one, so it 
 be acted on. `ok` is true when nothing differs by more than `threshold` of
 the author’s own spread. Passing the check means the measurable surface
 matches; it does not mean the draft would pass for the author’s.
+
+Against a blend, the discrepancies are from the weighted averages, and the
+function-word distance is given to each source on its own. A source with too few
+texts is not checked against and is named; when that is all of them, `ok` is false.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -411,7 +460,9 @@ Pick texts by the author to show as examples, for the register the request route
 Texts to the same readers come first, then a spread over readers and dates.
 `words` prefers examples near the length of what is to be written. A register
 of long texts gives up to three excerpts of about `words` words instead:
-whole paragraphs from the middle of a text, labelled with the text’s id.
+whole paragraphs from the middle of a text, labelled with the text’s id. A blend
+shares `n` out by weight, and every example names the source it is by and has the
+signature at its end removed.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -523,7 +574,8 @@ Record something about how the author writes that numbers do not capture.
 For example how they open a request, what they explain and what they assume,
 how they disagree. `source` says what the note rests on (text ids, such as
 `doc:3f2a...`); a note without one is filed as a hypothesis. `register` is
-`general` for what holds everywhere.
+`general` for what holds everywhere, and the only one on a blend, where a note
+says how a conflict between the sources was settled.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -586,7 +638,9 @@ Delete a model and everything in it. Without `yes` it only says what would go.
 The batch files made from its texts (see `batches`) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
 `left` and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed.
+deleted nor listed. The blends made from the model are listed under `used_by`: they
+stay, and cannot be used without it. A model that cannot be read is listed under
+`unread`, since it may be one of them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -613,6 +667,9 @@ Name a `style`, or describe the situation: the `channel` (email, github,
 …), whom it is `to`, the `audience` size (one, few, many, public), and
 whether it is a `reply`. With nothing given, the register with the most text
 is returned and marked as a fallback.
+
+In a blend every source is routed on its own. A `style` applies to the sources
+that have it, and `model:register+model:register` names one for each.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -666,6 +723,7 @@ Make a model the default, the one meant by “write like me”.
 
 | [`base`](_autosummary/penlike.base.html.md#module-penlike.base)           | The shared vocabulary: the document record, text cleaning, dates and the error type.      |
 |-------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`blending`](_autosummary/penlike.blending.html.md#module-penlike.blending)   | Blends: a recipe that names several models and how much of each to use.                   |
 | [`data`](_autosummary/penlike.data.html.md#module-penlike.data)           | The skills and agents shipped with penlike, as package data.                              |
 | [`features`](_autosummary/penlike.features.html.md#module-penlike.features)   | Measure how a text is written: the cheap tier, standard library only.                     |
 | [`mcp`](_autosummary/penlike.mcp.html.md#module-penlike.mcp)             | MCP over stdio: the same verbs, for local MCP clients.                                    |
@@ -871,6 +929,159 @@ Count words (letters, with inner apostrophes).
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 
+# _autosummary/penlike.blending.html.md
+
+# penlike.blending
+
+Blends: a recipe that names several models and how much of each to use.
+
+A blend is a model of kind `blend`. It is saved as its recipe only: the names of its
+sources, a weight for each, and optionally the register to take from a source. It holds
+no text, no figure and no copy of a source’s notes. Everything else is worked out from
+the sources each time the blend is used, so a source that is rebuilt changes the blend,
+and one that is removed stops it with an error.
+
+What code does and what is left to the reader of the brief:
+
+- figures (lengths, rates, shares of texts) are averaged by weight, in
+  [`penlike.profile.blend_profiles()`](_autosummary/penlike.profile.html.md#penlike.profile.blend_profiles);
+- where the average describes no source, code finds it and says so
+  ([`conflict_lines()`](_autosummary/penlike.blending.html.md#penlike.blending.conflict_lines));
+- notes are prose and are never merged. They are shown whole under their source’s name,
+  heaviest source first, and whoever writes settles a contradiction by that order.
+
+```pycon
+>>> recipe = [parse_source("ada=3"), parse_source("grace:document")]
+>>> [(source_name(s), share) for s, share in zip(recipe, shares(recipe))]
+[('ada', 0.75), ('grace:document', 0.25)]
+```
+
+### Module Attributes
+
+| [`BLEND`](_autosummary/penlike.blending.html.md#penlike.blending.BLEND)   | The kind of a model that is a recipe over other models.   |
+|----------------------------------------------------------|-----------------------------------------------------------|
+
+### Functions
+
+| [`conflict_lines`](_autosummary/penlike.blending.html.md#penlike.blending.conflict_lines)(profile)   | Where the sources of a blended profile are too far apart for their average to mean anything.                            |
+|----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| [`describe_recipe`](_autosummary/penlike.blending.html.md#penlike.blending.describe_recipe)(sources)  | A recipe in one line.                                                                                                   |
+| [`parse_source`](_autosummary/penlike.blending.html.md#penlike.blending.parse_source)(spec)        | Read one source of a blend, written `model`, `model=2` or `model:register=2`.                                           |
+| [`read_style`](_autosummary/penlike.blending.html.md#penlike.blending.read_style)(style, models) | Read what [`write_style()`](_autosummary/penlike.blending.html.md#penlike.blending.write_style) wrote, or `None` when `style` is a plain name. |
+| [`shares`](_autosummary/penlike.blending.html.md#penlike.blending.shares)(sources)           | The weights as parts of one, whatever they sum to.                                                                      |
+| [`source_name`](_autosummary/penlike.blending.html.md#penlike.blending.source_name)(source)       | A source as it is written in a recipe, without its weight.                                                              |
+| [`split_count`](_autosummary/penlike.blending.html.md#penlike.blending.split_count)(n, parts)     | Divide `n` examples by weight, with one for every source when there are enough.                                         |
+| [`uncounted_lines`](_autosummary/penlike.blending.html.md#penlike.blending.uncounted_lines)(profile)  | Which sources of a blended profile have too few texts to be averaged or checked against.                                |
+| [`write_style`](_autosummary/penlike.blending.html.md#penlike.blending.write_style)(chosen)       | The `style` that names one register for each source of a blend.                                                         |
+
+### penlike.blending.BLEND *= 'blend'*
+
+The kind of a model that is a recipe over other models.
+
+### penlike.blending.conflict_lines(profile)
+
+Where the sources of a blended profile are too far apart for their average to mean anything.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### penlike.blending.describe_recipe(sources)
+
+A recipe in one line.
+
+```pycon
+>>> describe_recipe([parse_source("ada=2"), parse_source("grace=2")])
+'50% ada, 50% grace'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.blending.parse_source(spec)
+
+Read one source of a blend, written `model`, `model=2` or `model:register=2`.
+
+A weight counts relative to the others; without one it is 1.
+
+```pycon
+>>> parse_source("ada:email.one=0.5")
+{'model': 'ada', 'register': 'email.one', 'weight': 0.5}
+>>> parse_source("ada=0")
+Traceback (most recent call last):
+    ...
+penlike.base.PenlikeError: the weight in 'ada=0' must be a number above zero
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### penlike.blending.read_style(style, models)
+
+Read what [`write_style()`](_autosummary/penlike.blending.html.md#penlike.blending.write_style) wrote, or `None` when `style` is a plain name.
+
+```pycon
+>>> read_style("ada:email.one+grace:document", ["ada", "grace"])
+[('ada', 'email.one'), ('grace', 'document')]
+>>> read_style("email.one", ["ada", "grace"]) is None
+True
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### penlike.blending.shares(sources)
+
+The weights as parts of one, whatever they sum to. Never rounded: rounding is for display.
+
+```pycon
+>>> shares([parse_source("ada=1e308"), parse_source("grace=1e308")])
+Traceback (most recent call last):
+    ...
+penlike.base.PenlikeError: the weights are too large, or too far apart, to add up; use ...
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### penlike.blending.source_name(source)
+
+A source as it is written in a recipe, without its weight.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.blending.split_count(n, parts)
+
+Divide `n` examples by weight, with one for every source when there are enough.
+
+```pycon
+>>> split_count(5, [0.5, 0.5]), split_count(5, [0.95, 0.05]), split_count(1, [0.4, 0.6])
+([3, 2], [4, 1], [0, 1])
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### penlike.blending.uncounted_lines(profile)
+
+Which sources of a blended profile have too few texts to be averaged or checked against.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### penlike.blending.write_style(chosen)
+
+The `style` that names one register for each source of a blend.
+
+```pycon
+>>> write_style([("ada", "email.one"), ("grace", "document")])
+'ada:email.one+grace:document'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
 # _autosummary/penlike.data.html.md
 
 # penlike.data
@@ -913,6 +1124,8 @@ The word lists are English. On other languages the language-neutral features
 | [`measure`](_autosummary/penlike.features.html.md#penlike.features.measure)(text)      | Measure one text.                                                                    |
 |---------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | [`sentences_of`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)(text) | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
+| [`signoff_form`](_autosummary/penlike.features.html.md#penlike.features.signoff_form)(line) | A closing line with the name that signs it masked, as greetings are.                 |
+| [`unsigned`](_autosummary/penlike.features.html.md#penlike.features.unsigned)(text)     | A text without the signature at its end; the closing formula stays.                  |
 | [`words_of`](_autosummary/penlike.features.html.md#penlike.features.words_of)(text)     | The words of a text, lowercased.                                                     |
 
 ### penlike.features.FUNCTION_WORDS *= ('a', 'about', 'above', 'after', 'again', 'against', 'all', 'almost', 'also', 'although', 'always', 'am', 'among', 'an', 'and', 'another', 'any', 'anyone', 'anything', 'are', 'around', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'cannot', 'could', 'did', 'do', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'enough', 'even', 'ever', 'every', 'everyone', 'everything', 'few', 'for', 'from', 'further', 'had', 'has', 'have', 'having', 'he', 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'however', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'itself', 'just', 'least', 'less', 'many', 'may', 'me', 'might', 'more', 'most', 'much', 'must', 'my', 'myself', 'neither', 'never', 'no', 'nobody', 'none', 'nor', 'not', 'nothing', 'now', 'of', 'off', 'often', 'on', 'once', 'one', 'only', 'onto', 'or', 'other', 'others', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'perhaps', 'quite', 'rather', 'same', 'shall', 'she', 'should', 'since', 'so', 'some', 'someone', 'something', 'still', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'though', 'through', 'thus', 'to', 'too', 'toward', 'under', 'until', 'up', 'upon', 'us', 'very', 'was', 'we', 'were', 'what', 'whatever', 'when', 'where', 'whether', 'which', 'while', 'who', 'whom', 'whose', 'why', 'will', 'with', 'within', 'without', 'would', 'yet', 'you', 'your', 'yours', 'yourself')*
@@ -964,6 +1177,36 @@ quote or table row.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### penlike.features.signoff_form(line)
+
+A closing line with the name that signs it masked, as greetings are.
+
+```pycon
+>>> signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")
+('Best, <name>', 'Best Regards,')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.features.unsigned(text)
+
+A text without the signature at its end; the closing formula stays.
+
+By rule, over the last four lines: what follows a closing formula goes when it starts
+with a short line, and so does a name on the formula’s own line or alone at the end.
+A name anywhere else in the text stays.
+
+```pycon
+>>> unsigned("It works.\n\nBest regards,\nQuinn Avery\nHarbour Office")
+'It works.\n\nBest regards,'
+>>> unsigned("It works.\n\nCheers, Quinn"), unsigned("Thanks!\nThe rest will follow on Monday.")
+('It works.\n\nCheers,', 'Thanks!\nThe rest will follow on Monday.')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### penlike.features.words_of(text)
 
@@ -1032,9 +1275,10 @@ person’s email and their technical writing describes neither. Every figure kee
 the number of texts it rests on, and a profile built on little text says so
 (`provisional`).
 
-Three operations:
+Four operations:
 
 - [`build_profile()`](_autosummary/penlike.profile.html.md#penlike.profile.build_profile) aggregates the measurements of many texts;
+- [`blend_profiles()`](_autosummary/penlike.profile.html.md#penlike.profile.blend_profiles) combines the profiles of several sources, by weight;
 - [`contrast()`](_autosummary/penlike.profile.html.md#penlike.profile.contrast) says what sets one profile apart from a reference;
 - [`compare()`](_autosummary/penlike.profile.html.md#penlike.profile.compare) measures a draft against a profile and lists the discrepancies
   in words a writer can act on.
@@ -1057,17 +1301,20 @@ Three operations:
 
 ### Functions
 
-| [`build_profile`](_autosummary/penlike.profile.html.md#penlike.profile.build_profile)(measurements, \*[, register, ...])   | Aggregate the measurements of a register's texts into its profile.                                                                                  |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`compare`](_autosummary/penlike.profile.html.md#penlike.profile.compare)(measured, profile, \*[, norm, ...])        | Measure a draft against a register's profile and list what differs.                                                                                 |
-| [`contrast`](_autosummary/penlike.profile.html.md#penlike.profile.contrast)(profile, reference, \*[, top])            | What sets `profile` apart from `reference`: the largest differences, in both directions.                                                            |
-| [`function_word_vector`](_autosummary/penlike.profile.html.md#penlike.profile.function_word_vector)(measured, norm)               | A text's function-word rates as z-scores against `norm`, or `None` if too short.                                                                    |
-| [`norm_is_current`](_autosummary/penlike.profile.html.md#penlike.profile.norm_is_current)(norm)                              | Whether stored figures were made by this version's features, word list and distance.                                                                |
-| [`plain_number`](_autosummary/penlike.profile.html.md#penlike.profile.plain_number)(value, \*[, significant])             | A number as a reader writes it: never scientific notation, `significant` digits.                                                                    |
-| [`render_profile`](_autosummary/penlike.profile.html.md#penlike.profile.render_profile)(profile, \*[, differences])         | A profile as plain lines an agent can follow when writing.                                                                                          |
-| [`show_figure`](_autosummary/penlike.profile.html.md#penlike.profile.show_figure)(name, value)                           | A figure as a reader wants it: shares as percentages, counts and lengths as integers (to three digits when small), rates to two significant digits. |
-| [`style_vector`](_autosummary/penlike.profile.html.md#penlike.profile.style_vector)(measured, norm)                       | A text's style vector: each feature as a clipped z-score against `norm`.                                                                            |
-| [`vector_distance`](_autosummary/penlike.profile.html.md#penlike.profile.vector_distance)(a, b)                              | Root-mean-square difference between two style vectors.                                                                                              |
+| [`blend_profiles`](_autosummary/penlike.profile.html.md#penlike.profile.blend_profiles)(sources)                          | Combine several profiles by weight into one that [`compare()`](_autosummary/penlike.profile.html.md#penlike.profile.compare) and [`render_profile()`](_autosummary/penlike.profile.html.md#penlike.profile.render_profile) take like any other.   |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`build_profile`](_autosummary/penlike.profile.html.md#penlike.profile.build_profile)(measurements, \*[, register, ...]) | Aggregate the measurements of a register's texts into its profile.                                                                                                                                       |
+| [`compare`](_autosummary/penlike.profile.html.md#penlike.profile.compare)(measured, profile, \*[, norm, ...])      | Measure a draft against a register's profile and list what differs.                                                                                                                                      |
+| [`contrast`](_autosummary/penlike.profile.html.md#penlike.profile.contrast)(profile, reference, \*[, top])          | What sets `profile` apart from `reference`: the largest differences, in both directions.                                                                                                                 |
+| [`function_word_vector`](_autosummary/penlike.profile.html.md#penlike.profile.function_word_vector)(measured, norm)             | A text's function-word rates as z-scores against `norm`, or `None` if too short.                                                                                                                         |
+| [`norm_is_current`](_autosummary/penlike.profile.html.md#penlike.profile.norm_is_current)(norm)                            | Whether stored figures were made by this version's features, word list and distance.                                                                                                                     |
+| [`plain_number`](_autosummary/penlike.profile.html.md#penlike.profile.plain_number)(value, \*[, significant])           | A number as a reader writes it: never scientific notation, `significant` digits.                                                                                                                         |
+| [`render_profile`](_autosummary/penlike.profile.html.md#penlike.profile.render_profile)(profile, \*[, differences])       | A profile as plain lines an agent can follow when writing.                                                                                                                                               |
+| [`show_by_source`](_autosummary/penlike.profile.html.md#penlike.profile.show_by_source)(name, values)                     | One figure of each source of a blend, in the order the sources were given.                                                                                                                               |
+| [`show_figure`](_autosummary/penlike.profile.html.md#penlike.profile.show_figure)(name, value)                         | A figure as a reader wants it: shares as percentages, counts and lengths as integers (to three digits when small), rates to two significant digits.                                                      |
+| [`show_share`](_autosummary/penlike.profile.html.md#penlike.profile.show_share)(share)                                | A source's part of a blend, never rounded to nothing or to the whole.                                                                                                                                    |
+| [`style_vector`](_autosummary/penlike.profile.html.md#penlike.profile.style_vector)(measured, norm)                     | A text's style vector: each feature as a clipped z-score against `norm`.                                                                                                                                 |
+| [`vector_distance`](_autosummary/penlike.profile.html.md#penlike.profile.vector_distance)(a, b)                            | Root-mean-square difference between two style vectors.                                                                                                                                                   |
 
 ### penlike.profile.DISTANCE *= 'features-rms-z'*
 
@@ -1089,6 +1336,44 @@ logarithm is used, since length otherwise dominates), plus four structural habit
 
 * **Type:**
   The features a text’s style vector is made of
+
+### penlike.profile.blend_profiles(sources)
+
+Combine several profiles by weight into one that [`compare()`](_autosummary/penlike.profile.html.md#penlike.profile.compare) and
+[`render_profile()`](_autosummary/penlike.profile.html.md#penlike.profile.render_profile) take like any other.
+
+`sources` holds `(label, share, profile)`, the shares summing to one. Averages
+and shares of texts are combined as weighted means, and each keeps the figures it
+came from. The spread is the sources’ own (pooled by weight), not the distance
+between them, so a blend is checked as strictly as its sources are.
+
+A source with too few texts to be checked against on its own is left out of the
+averages, rather than making them unusable, and is named in `uncounted` (for
+`figures` and for `habits`, which need more texts). When no source has enough,
+all are averaged, and every `n` stays below what [`compare()`](_autosummary/penlike.profile.html.md#penlike.profile.compare) asks for.
+
+What cannot be averaged is kept with its source’s name: greetings, closing formulas
+and recurring word sequences. `conflicts` lists where the average describes
+nobody: a `figure` outside the usual range (one spread) of every source, and a
+`habit` that one source almost always has and another almost never. What only makes
+sense against one author’s own texts (the function-word distance, the contrast with
+their other registers) is left out. So are signatures, and the names in closing
+formulas and word sequences: a blend is nobody’s name.
+
+```pycon
+>>> def of(mean):
+...     stats = {"mean": mean, "sd": 1.0, "median": mean, "n": 20}
+...     return {"n_docs": 20, "n_words": 3000, "scalars": {"sentence_len_mean": stats}}
+>>> near = blend_profiles([("ada", 0.75, of(10.0)), ("grace", 0.25, of(12.0))])
+>>> near["scalars"]["sentence_len_mean"]["mean"], near["conflicts"]["figures"]
+(10.5, [])
+>>> far = blend_profiles([("ada", 0.5, of(8.0)), ("grace", 0.5, of(24.0))])
+>>> [c["feature"] for c in far["conflicts"]["figures"]]
+['sentence_len_mean']
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### penlike.profile.build_profile(measurements, `*`, register='', norm=None, others=(), min_phrase_docs=3, max_phrases=40)
 
@@ -1166,10 +1451,34 @@ range is something a draft can be held to and a bare average is not.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### penlike.profile.show_by_source(name, values)
+
+One figure of each source of a blend, in the order the sources were given.
+
+```pycon
+>>> show_by_source("has_list", {"ada": 0.0, "grace": 0.5})
+'ada 0%, grace 50%'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### penlike.profile.show_figure(name, value)
 
 A figure as a reader wants it: shares as percentages, counts and lengths as
 integers (to three digits when small), rates to two significant digits.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### penlike.profile.show_share(share)
+
+A source’s part of a blend, never rounded to nothing or to the whole.
+
+```pycon
+>>> show_share(0.667), show_share(0.00001), show_share(0.99999)
+('67%', '<1%', '>99%')
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -1227,14 +1536,15 @@ when more text arrives.
 
 ### Functions
 
-| [`dp_means`](_autosummary/penlike.routing.html.md#penlike.routing.dp_means)(vectors, \*, lam[, max_iter])            | Cluster vectors without fixing the number of clusters (DP-means).               |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`excerpt`](_autosummary/penlike.routing.html.md#penlike.routing.excerpt)(doc, \*, words)                           | A contiguous passage of about `words` words from the middle of a long text.     |
-| [`nearest`](_autosummary/penlike.routing.html.md#penlike.routing.nearest)(vector, centroids)                        | The closest centroid to a vector, and the distance to it.                       |
-| [`propose`](_autosummary/penlike.routing.html.md#penlike.routing.propose)(docs, vectors, \*[, lam, min_size, ...])  | Look inside each register for separate groups of texts that could be registers. |
-| [`route`](_autosummary/penlike.routing.html.md#penlike.routing.route)(registers, docs, \*[, style, channel, ...]) | Choose the register for a piece of writing, and say why.                        |
-| [`select_exemplars`](_autosummary/penlike.routing.html.md#penlike.routing.select_exemplars)(docs, \*[, n, to, words, ...])   | Pick the texts to show as examples of a register.                               |
-| [`situate`](_autosummary/penlike.routing.html.md#penlike.routing.situate)(doc)                                      | The situational register of a document, from its metadata alone.                |
+| [`dp_means`](_autosummary/penlike.routing.html.md#penlike.routing.dp_means)(vectors, \*, lam[, max_iter])            | Cluster vectors without fixing the number of clusters (DP-means).                                                                |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| [`excerpt`](_autosummary/penlike.routing.html.md#penlike.routing.excerpt)(doc, \*, words)                           | A contiguous passage of about `words` words from the middle of a long text.                                                      |
+| [`has_style`](_autosummary/penlike.routing.html.md#penlike.routing.has_style)(registers, style)                       | Whether a register that holds texts answers to `style`, by the rule of [`route()`](_autosummary/penlike.routing.html.md#penlike.routing.route). |
+| [`nearest`](_autosummary/penlike.routing.html.md#penlike.routing.nearest)(vector, centroids)                        | The closest centroid to a vector, and the distance to it.                                                                        |
+| [`propose`](_autosummary/penlike.routing.html.md#penlike.routing.propose)(docs, vectors, \*[, lam, min_size, ...])  | Look inside each register for separate groups of texts that could be registers.                                                  |
+| [`route`](_autosummary/penlike.routing.html.md#penlike.routing.route)(registers, docs, \*[, style, channel, ...]) | Choose the register for a piece of writing, and say why.                                                                         |
+| [`select_exemplars`](_autosummary/penlike.routing.html.md#penlike.routing.select_exemplars)(docs, \*[, n, to, words, ...])   | Pick the texts to show as examples of a register.                                                                                |
+| [`situate`](_autosummary/penlike.routing.html.md#penlike.routing.situate)(doc)                                      | The situational register of a document, from its metadata alone.                                                                 |
 
 ### penlike.routing.DEFAULT_LAM *= 1.25*
 
@@ -1274,6 +1584,18 @@ the text has nothing to cut.
 
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### penlike.routing.has_style(registers, style)
+
+Whether a register that holds texts answers to `style`, by the rule of [`route()`](_autosummary/penlike.routing.html.md#penlike.routing.route).
+
+```pycon
+>>> has_style({"email.one": {"n_docs": 3}}, "one"), has_style({"email.one": {}}, "one")
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### penlike.routing.nearest(vector, centroids)
 
@@ -1641,6 +1963,9 @@ root, one folder per kind of data:
     work/<name>/...                 batch files handed to reader agents
 ```
 
+A blend is a model too: its `model.json` is the recipe (its sources and their weights),
+and it has no other file but the notes on it.
+
 The data root is the `data_dir` argument, else `$PENLIKE_DATA_DIR`, else
 `~/.local/share/penlike` (`$XDG_DATA_HOME` and `%LOCALAPPDATA%` are honoured).
 
@@ -1794,6 +2119,9 @@ new -> gather -> screen (optional) -> build -> propose / register_add -> note
 then, for every piece of writing:  brief -> (draft) -> check -> (revise)
 ```
 
+A `blend` of built models is used in `brief`, `exemplars`, `route` and `check`
+exactly where one model is.
+
 ```pycon
 >>> files = {}
 >>> new("ada", description="Ada's letters", files=files)["ok"]
@@ -1832,7 +2160,7 @@ data lives, and `situate`, which loads a function from a module or a file.
 
 What a model can be a model of. The kind changes what is kept and what is said.
 
-### penlike.tools.TOOLS *= [<function models>, <function new>, <function use>, <function show>, <function remove>, <function sources>, <function gather>, <function docs>, <function exclude>, <function screen>, <function build>, <function registers>, <function propose>, <function register_add>, <function register_edit>, <function register_merge>, <function assign>, <function note>, <function notes>, <function guide>, <function guide_add>, <function route>, <function exemplars>, <function brief>, <function measure>, <function check>, <function batches>, <function install_skills>]*
+### penlike.tools.TOOLS *= [<function models>, <function new>, <function blend>, <function use>, <function show>, <function remove>, <function sources>, <function gather>, <function docs>, <function exclude>, <function screen>, <function build>, <function registers>, <function propose>, <function register_add>, <function register_edit>, <function register_merge>, <function assign>, <function note>, <function notes>, <function guide>, <function guide_add>, <function route>, <function exemplars>, <function brief>, <function measure>, <function check>, <function batches>, <function install_skills>]*
 
 The single list every surface is built from.
 
@@ -1872,7 +2200,7 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 
 ### `penlike`
 
-Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to “write like me”, “write this in my voice”, “make this sound like me”, “rewrite this the way I write”, “write like ”, “write this in  style”, “in my technical-writing register”, “translate this into my style”, or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user’s own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
+Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to “write like me”, “write this in my voice”, “make this sound like me”, “rewrite this the way I write”, “write like ”, “write this in  style”, “in my technical-writing register”, “half me, half ”, “translate this into my style”, or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user’s own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
 
 ```bash
 gh skill install addaix/penlike penlike --agent claude-code
@@ -1882,7 +2210,7 @@ Source: [`penlike/data/skills/penlike`](https://github.com/addaix/penlike/tree/H
 
 ### `penlike-model`
 
-Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to “build a model of how I write”, “make a write-like-me model”, “model this author’s style”, “model our house style”, “learn my writing style from my emails”, “what registers do I have”, “name this register”, “split or merge these styles”, “add notes on how I write”, “update my style model with new texts”, “show my style model”, or “delete the model”. Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
+Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to “build a model of how I write”, “make a write-like-me model”, “model this author’s style”, “model our house style”, “learn my writing style from my emails”, “what registers do I have”, “name this register”, “split or merge these styles”, “blend these two styles”, “mix my style with X”, “add notes on how I write”, “update my style model with new texts”, “show my style model”, or “delete the model”. Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
 
 ```bash
 gh skill install addaix/penlike penlike-model --agent claude-code
@@ -1932,18 +2260,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 02:52 UTC** from commit 9ecbd16 on branch main, for **penlike 0.0.10** (from pyproject.toml).
+This documentation was built on **2026-12-23 13:12 UTC** from commit d7f4030 on branch main, for **penlike 0.0.11** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.10) is behind the latest release on PyPI (0.0.11): `pip install penlike` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9ecbd16d6942c35726a74eb5a939bedce414348c |
+| Commit              | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1954,9 +2280,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51231908794                                                                   |
+| Run          | 51340289136                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9ecbd16d6942c35726a74eb5a939bedce414348c (in the history of the built commit) |
+| Event commit | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc (in the history of the built commit) |
 
 ## Tools
 
@@ -1981,13 +2307,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.11, newer than the documented version (0.0.10).
+Latest release: 0.0.11, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 9ecbd16d6942c35726a74eb5a939bedce414348c
+git checkout d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
