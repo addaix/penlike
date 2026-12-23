@@ -44,7 +44,7 @@ How far (in root-mean-square z-scores) a text must be from every centre to start
 
 How far apart a group must stand, relative to its own spread, to be proposed.
 
-### penlike.routing.dp_means(vectors, , lam, max_iter=20)
+### penlike.routing.dp_means(vectors, `*`, lam, max_iter=20)
 
 Cluster vectors without fixing the number of clusters (DP-means).
 
@@ -60,7 +60,7 @@ is what registers that appear over time need.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### penlike.routing.excerpt(doc, , words)
+### penlike.routing.excerpt(doc, `*`, words)
 
 A contiguous passage of about `words` words from the middle of a long text.
 
@@ -87,7 +87,7 @@ The closest centroid to a vector, and the distance to it.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### penlike.routing.propose(docs, vectors, , lam=1.25, min_size=5, min_separation=1.6)
+### penlike.routing.propose(docs, vectors, `*`, lam=1.25, min_size=5, min_separation=1.6)
 
 Look inside each register for separate groups of texts that could be registers.
 
@@ -121,7 +121,7 @@ that nobody mistakes a guess for a match.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### penlike.routing.select_exemplars(docs, , n=5, to=(), words=None, min_words=15, max_words=400, max_excerpts=3, excerpt_words=150)
+### penlike.routing.select_exemplars(docs, `*`, n=5, to=(), words=None, min_words=15, max_words=400, max_excerpts=3, excerpt_words=150)
 
 Pick the texts to show as examples of a register.
 

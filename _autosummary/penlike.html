@@ -94,8 +94,10 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#penlike.ModelStore"><code class="docutils literal notranslate"><span class="pre">ModelStore</span></code></a><ul>
+<li><a class="reference internal" href="#penlike.ModelStore.batch_title"><code class="docutils literal notranslate"><span class="pre">ModelStore.batch_title()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.ModelStore.delete"><code class="docutils literal notranslate"><span class="pre">ModelStore.delete()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.ModelStore.require"><code class="docutils literal notranslate"><span class="pre">ModelStore.require()</span></code></a></li>
+<li><a class="reference internal" href="#penlike.ModelStore.work_keys"><code class="docutils literal notranslate"><span class="pre">ModelStore.work_keys()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#penlike.PenlikeError"><code class="docutils literal notranslate"><span class="pre">PenlikeError</span></code></a></li>
@@ -306,9 +308,21 @@ relative path to text works, which is how tests run without touching a disk.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="penlike.ModelStore.batch_title">
+<span class="sig-name descname"><span class="pre">batch_title</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">number</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/store.html#ModelStore.batch_title"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.ModelStore.batch_title" title="Link to this definition">#</a></dt>
+<dd><p>The first line of the model’s batch file <code class="docutils literal notranslate"><span class="pre">number</span></code> (how it starts, without one).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="penlike.ModelStore.delete">
 <span class="sig-name descname"><span class="pre">delete</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/store.html#ModelStore.delete"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.ModelStore.delete" title="Link to this definition">#</a></dt>
-<dd><p>Delete every file of the model. Returns how many were removed.</p>
+<dd><p>Delete every file of the model, its batch files included, and return how many.</p>
+<p>Other files in its work folder stay: see <a class="reference internal" href="#penlike.ModelStore.work_keys" title="penlike.ModelStore.work_keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">work_keys()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
@@ -323,6 +337,20 @@ relative path to text works, which is how tests run without touching a disk.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="penlike.store.html#penlike.store.ModelStore" title="penlike.store.ModelStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModelStore</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="penlike.ModelStore.work_keys">
+<span class="sig-name descname"><span class="pre">work_keys</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/store.html#ModelStore.work_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.ModelStore.work_keys" title="Link to this definition">#</a></dt>
+<dd><p>The files of the model’s work folder: its batch files, and any other file.</p>
+<p>A batch file is told by its name and its first line; a file someone else put
+there, even one named like a batch, is among the others, and so is one that
+cannot be read. Hidden files, which the store does not list, are in neither.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -676,6 +704,10 @@ the proposal came from.</p>
 <dt class="sig sig-object py" id="penlike.remove">
 <span class="sig-prename descclassname"><span class="pre">penlike.</span></span><span class="sig-name descname"><span class="pre">remove</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">yes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/tools.html#remove"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.remove" title="Link to this definition">#</a></dt>
 <dd><p>Delete a model and everything in it. Without <code class="docutils literal notranslate"><span class="pre">yes</span></code> it only says what would go.</p>
+<p>The batch files made from its texts (see <code class="docutils literal notranslate"><span class="pre">batches</span></code>) go too. A removal that was
+stopped halfway can be repeated. Any other file in its work folder is listed under
+<code class="docutils literal notranslate"><span class="pre">left</span></code> and never deleted. Hidden files, such as an editor’s backups, are neither
+deleted nor listed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -857,7 +889,7 @@ one key. Any other channel is filed as <code class="docutils literal notranslate
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=f7cdbf68"></script>
+      <script src="../_static/documentation_options.js?v=a83ce22a"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

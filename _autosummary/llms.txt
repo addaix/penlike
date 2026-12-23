@@ -2,7 +2,6 @@
 
 > Model how an author, a group or a corpus writes, register by register, and give agents the skills to write in that style
 
-
 ## Pages in this subsection
 
 - [penlike](penlike.html.md): Model how an author, a group or a corpus writes, and write in that style.

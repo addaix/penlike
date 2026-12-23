@@ -57,7 +57,7 @@ An error whose message tells the caller what to do next.
 
 Names that a model or a register may not take.
 
-### penlike.base.audience_of(to, cc=(), , public=False)
+### penlike.base.audience_of(to, cc=(), `*`, public=False)
 
 The size of the readership: `one`, `few` (2 to 5), `many`, `public` or `unknown`.
 
@@ -103,7 +103,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### penlike.base.normalize_doc(raw, , source='')
+### penlike.base.normalize_doc(raw, `*`, source='')
 
 Make a well-formed document from whatever a sourcer yielded.
 

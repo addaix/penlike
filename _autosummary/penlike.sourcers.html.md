@@ -151,7 +151,7 @@ rest are left undecided.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### penlike.sourcers.page_doc(html, , url='', ref='', drop_through=None, cut_from=None, drop_lines=None, min_body_words=None)
+### penlike.sourcers.page_doc(html, `*`, url='', ref='', drop_through=None, cut_from=None, drop_lines=None, min_body_words=None)
 
 A web page as a document: its main article only, with title and stated date.
 

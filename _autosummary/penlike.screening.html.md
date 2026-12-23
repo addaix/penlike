@@ -32,7 +32,7 @@ can be put back. The honest default for a personal model is the `date` tier.
 | [`screen`](#penlike.screening.screen)(docs, \*[, tier, cutoff, run, sample, ...])   | Screen documents at one tier.   |
 |-------------------------------------------------------------------------------------------------------|---------------------------------|
 
-### penlike.screening.screen(docs, , tier='date', cutoff='2022-11-30', run=False, sample=5, gauge=None)
+### penlike.screening.screen(docs, `*`, tier='date', cutoff='2022-11-30', run=False, sample=5, gauge=None)
 
 Screen documents at one tier. Without `run` it only states the cost.
 

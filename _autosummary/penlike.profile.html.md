@@ -65,7 +65,7 @@ logarithm is used, since length otherwise dominates), plus four structural habit
 * **Type:**
   The features a text’s style vector is made of
 
-### penlike.profile.build_profile(measurements, , register='', norm=None, others=(), min_phrase_docs=3, max_phrases=40)
+### penlike.profile.build_profile(measurements, `*`, register='', norm=None, others=(), min_phrase_docs=3, max_phrases=40)
 
 Aggregate the measurements of a register’s texts into its profile.
 
@@ -76,7 +76,7 @@ ceiling for a draft) and how far texts of `others` registers sit (the floor).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### penlike.profile.compare(measured, profile, , norm=None, threshold=2.0, min_words_for_rates=30)
+### penlike.profile.compare(measured, profile, `*`, norm=None, threshold=2.0, min_words_for_rates=30)
 
 Measure a draft against a register’s profile and list what differs.
 
@@ -92,7 +92,7 @@ from each other (`own`) and how far their other registers sit (`others`).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### penlike.profile.contrast(profile, reference, , top=8)
+### penlike.profile.contrast(profile, reference, `*`, top=8)
 
 What sets `profile` apart from `reference`: the largest differences, in both directions.
 
@@ -119,7 +119,7 @@ Whether stored figures were made by this version’s features, word list and dis
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### penlike.profile.plain_number(value, , significant=2)
+### penlike.profile.plain_number(value, `*`, significant=2)
 
 A number as a reader writes it: never scientific notation, `significant` digits.
 
@@ -131,7 +131,7 @@ A number as a reader writes it: never scientific notation, `significant` digits.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### penlike.profile.render_profile(profile, , differences=None)
+### penlike.profile.render_profile(profile, `*`, differences=None)
 
 A profile as plain lines an agent can follow when writing.
 

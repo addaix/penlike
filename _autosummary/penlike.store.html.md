@@ -50,7 +50,7 @@ folder can be swapped for any other store without touching the rest:
 | [`ModelStore`](#penlike.store.ModelStore)(name, \*[, data_dir, files])   | One model's files: documents, registers, profiles and notes.   |
 |--------------------------------------------------------------------------------------------|----------------------------------------------------------------|
 
-### *class* penlike.store.ModelStore(name, , data_dir=None, files=None)
+### *class* penlike.store.ModelStore(name, `*`, data_dir=None, files=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -59,9 +59,18 @@ One model’s files: documents, registers, profiles and notes.
 `files` is the seam. The default is a local folder; any `MutableMapping` of
 relative path to text works, which is how tests run without touching a disk.
 
+#### batch_title(number='')
+
+The first line of the model’s batch file `number` (how it starts, without one).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### delete()
 
-Delete every file of the model. Returns how many were removed.
+Delete every file of the model, its batch files included, and return how many.
+
+Other files in its work folder stay: see [`work_keys()`](#penlike.store.ModelStore.work_keys).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -72,6 +81,17 @@ Return self, or explain how to make the model when it does not exist.
 
 * **Return type:**
   [`ModelStore`](#penlike.store.ModelStore)
+
+#### work_keys()
+
+The files of the model’s work folder: its batch files, and any other file.
+
+A batch file is told by its name and its first line; a file someone else put
+there, even one named like a batch, is among the others, and so is one that
+cannot be read. Hidden files, which the store does not list, are in neither.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### penlike.store.data_dir(data_dir=None)
 
@@ -85,7 +105,7 @@ True
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### penlike.store.guide(, data_dir=None, files=None)
+### penlike.store.guide(`*`, data_dir=None, files=None)
 
 The author-choice guide, `""` when none was ever written.
 
@@ -95,14 +115,14 @@ by the person or by an agent on their behalf, and read before a model is chosen.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### penlike.store.model_names(, data_dir=None, files=None)
+### penlike.store.model_names(`*`, data_dir=None, files=None)
 
 The names of the models in the store, sorted.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### penlike.store.settings(, data_dir=None, files=None)
+### penlike.store.settings(`*`, data_dir=None, files=None)
 
 The settings, `{}` when none were ever written.
 
@@ -118,14 +138,14 @@ Folders are made on write and never on read, and a delete is permanent.
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### penlike.store.write_guide(text, , data_dir=None, files=None)
+### penlike.store.write_guide(text, `*`, data_dir=None, files=None)
 
 Replace the author-choice guide.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### penlike.store.write_settings(values, , data_dir=None, files=None)
+### penlike.store.write_settings(values, `*`, data_dir=None, files=None)
 
 Replace the settings.
 

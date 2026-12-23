@@ -64,7 +64,7 @@ Everything a model holds is private and lives under the user’s data folder
 | [`PenlikeError`](#penlike.PenlikeError)   | An error whose message tells the caller what to do next.   |
 |-----------------------------------------------------------------|------------------------------------------------------------|
 
-### *class* penlike.ModelStore(name, , data_dir=None, files=None)
+### *class* penlike.ModelStore(name, `*`, data_dir=None, files=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -73,9 +73,18 @@ One model’s files: documents, registers, profiles and notes.
 `files` is the seam. The default is a local folder; any `MutableMapping` of
 relative path to text works, which is how tests run without touching a disk.
 
+#### batch_title(number='')
+
+The first line of the model’s batch file `number` (how it starts, without one).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### delete()
 
-Delete every file of the model. Returns how many were removed.
+Delete every file of the model, its batch files included, and return how many.
+
+Other files in its work folder stay: see [`work_keys()`](#penlike.ModelStore.work_keys).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -87,20 +96,31 @@ Return self, or explain how to make the model when it does not exist.
 * **Return type:**
   [`ModelStore`](penlike.store.html.md#penlike.store.ModelStore)
 
+#### work_keys()
+
+The files of the model’s work folder: its batch files, and any other file.
+
+A batch file is told by its name and its first line; a file someone else put
+there, even one named like a batch, is among the others, and so is one that
+cannot be read. Hidden files, which the store does not list, are in neither.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 ### *exception* penlike.PenlikeError
 
 Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
 
 An error whose message tells the caller what to do next.
 
-### penlike.assign(model, register, ids, , data_dir=None, files=None)
+### penlike.assign(model, register, ids, `*`, data_dir=None, files=None)
 
 File texts under a register by hand. The choice is kept through every later build.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.batches(model, , register=None, size=30, data_dir=None, files=None)
+### penlike.batches(model, `*`, register=None, size=30, data_dir=None, files=None)
 
 Write a register’s texts into batch files for reader agents, and return their paths.
 
@@ -113,7 +133,7 @@ note, another register’s batches) is left alone.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.brief(, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
+### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
 
 Everything needed to write in an author’s style, for one piece of writing.
 
@@ -124,7 +144,7 @@ drafting; check the draft against the same register afterwards.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.build(model=None, , reference=None, situate=None, lam=1.25, data_dir=None, files=None)
+### penlike.build(model=None, `*`, reference=None, situate=None, lam=1.25, data_dir=None, files=None)
 
 File every text under a register and measure each register’s profile.
 
@@ -139,7 +159,7 @@ Without it each register is contrasted with the author’s other registers.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.check(text, , like=None, style=None, channel=None, to=None, audience=None, reply=False, threshold=2.0, data_dir=None, files=None)
+### penlike.check(text, `*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, threshold=2.0, data_dir=None, files=None)
 
 Measure a draft against the author’s register and list what differs.
 
@@ -163,21 +183,21 @@ True
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### penlike.docs(model=None, , register=None, excluded=False, limit=20, full=False, data_dir=None, files=None)
+### penlike.docs(model=None, `*`, register=None, excluded=False, limit=20, full=False, data_dir=None, files=None)
 
 List a model’s texts: id, date, register and the first words. `full` prints whole texts.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.exclude(model, ids, , reason='by hand', undo=False, data_dir=None, files=None)
+### penlike.exclude(model, ids, `*`, reason='by hand', undo=False, data_dir=None, files=None)
 
 Keep texts out of the model without deleting them, or put them back with `undo`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.exemplars(, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
+### penlike.exemplars(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
 
 Pick texts by the author to show as examples, for the register the request routes to.
 
@@ -189,7 +209,7 @@ whole paragraphs from the middle of a text, labelled with the text’s id.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.gather(model, source, refs=None, , since=None, until=None, limit=None, include_others=False, min_words=5, dry_run=False, option=None, data_dir=None, files=None)
+### penlike.gather(model, source, refs=None, `*`, since=None, until=None, limit=None, include_others=False, min_words=5, dry_run=False, option=None, data_dir=None, files=None)
 
 Read texts from a source into a model.
 
@@ -205,7 +225,7 @@ because those may not be the author’s own words.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.guide(, data_dir=None, files=None)
+### penlike.guide(`*`, data_dir=None, files=None)
 
 The author-choice guide: which model to write with, in which situation.
 
@@ -218,7 +238,7 @@ open.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.guide_add(text, , source=None, data_dir=None, files=None)
+### penlike.guide_add(text, `*`, source=None, data_dir=None, files=None)
 
 Append one dated line to the author-choice guide’s log.
 
@@ -231,7 +251,7 @@ itself (`penlike guide` prints its path).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.install_skills(, target=None, write=False)
+### penlike.install_skills(`*`, target=None, write=False)
 
 Link the skills and agents shipped with penlike into an agent host’s folders.
 
@@ -253,14 +273,14 @@ Measure one text’s style, on its own: lengths, punctuation, habits, greeting a
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.models(, data_dir=None, files=None)
+### penlike.models(`*`, data_dir=None, files=None)
 
 List the models in the store, with what each is a model of.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.new(model, , kind='person', description='', basis='self', me=None, default=False, data_dir=None, files=None)
+### penlike.new(model, `*`, kind='person', description='', basis='self', me=None, default=False, data_dir=None, files=None)
 
 Make an empty model.
 
@@ -272,7 +292,7 @@ made becomes the default.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.normalize_doc(raw, , source='')
+### penlike.normalize_doc(raw, `*`, source='')
 
 Make a well-formed document from whatever a sourcer yielded.
 
@@ -289,7 +309,7 @@ are kept under `flags` so that a custom sourcer can carry extra metadata.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### penlike.note(model, text, , register='general', source=None, data_dir=None, files=None)
+### penlike.note(model, text, `*`, register='general', source=None, data_dir=None, files=None)
 
 Record something about how the author writes that numbers do not capture.
 
@@ -301,14 +321,14 @@ how they disagree. `source` says what the note rests on (text ids, such as
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.notes(model=None, , register=None, data_dir=None, files=None)
+### penlike.notes(model=None, `*`, register=None, data_dir=None, files=None)
 
 Read the notes on a model: one register’s, or all of them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.propose(model=None, , lam=1.25, min_size=5, min_separation=1.6, data_dir=None, files=None)
+### penlike.propose(model=None, `*`, lam=1.25, min_size=5, min_separation=1.6, data_dir=None, files=None)
 
 Look for registers nobody named yet: groups of texts that are written differently.
 
@@ -320,7 +340,7 @@ texts were for. Read a few of its `typical_docs`, then name it with
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.register_add(model, name, , parent=None, description='', proposal=None, ids=None, lam=1.25, min_size=5, min_separation=1.6, data_dir=None, files=None)
+### penlike.register_add(model, name, `*`, parent=None, description='', proposal=None, ids=None, lam=1.25, min_size=5, min_separation=1.6, data_dir=None, files=None)
 
 Name a register and put texts in it, from a proposal or from a list of text ids.
 
@@ -331,30 +351,35 @@ the proposal came from.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.register_edit(model, register, , name=None, description=None, data_dir=None, files=None)
+### penlike.register_edit(model, register, `*`, name=None, description=None, data_dir=None, files=None)
 
 Give a register a display name or a description. Its identifier never changes.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.register_merge(model, register, into, , data_dir=None, files=None)
+### penlike.register_merge(model, register, into, `*`, data_dir=None, files=None)
 
 Merge one register into another, when the two turn out to be written the same way.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.registers(model=None, , data_dir=None, files=None)
+### penlike.registers(model=None, `*`, data_dir=None, files=None)
 
 List a model’s registers: how much text each rests on, and what it was named.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.remove(model, , yes=False, data_dir=None, files=None)
+### penlike.remove(model, `*`, yes=False, data_dir=None, files=None)
 
 Delete a model and everything in it. Without `yes` it only says what would go.
+
+The batch files made from its texts (see `batches`) go too. A removal that was
+stopped halfway can be repeated. Any other file in its work folder is listed under
+`left` and never deleted. Hidden files, such as an editor’s backups, are neither
+deleted nor listed.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -373,7 +398,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
 
-### penlike.route(, like=None, style=None, channel=None, to=None, audience=None, reply=False, data_dir=None, files=None)
+### penlike.route(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, data_dir=None, files=None)
 
 Choose the register for a piece of writing, and say why it was chosen.
 
@@ -385,7 +410,7 @@ is returned and marked as a fallback.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.screen(model, , tier='date', cutoff='2022-11-30', run=False, sample=5, data_dir=None, files=None)
+### penlike.screen(model, `*`, tier='date', cutoff='2022-11-30', run=False, sample=5, data_dir=None, files=None)
 
 Screen a model’s texts for machine-written content. States the cost first.
 
@@ -398,7 +423,7 @@ puts them back).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.show(model=None, , data_dir=None, files=None)
+### penlike.show(model=None, `*`, data_dir=None, files=None)
 
 Show one model: what it is of, where its texts came from, and its registers.
 
@@ -423,7 +448,7 @@ List the built-in sourcers, what each reads, and whether it can run on this mach
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.use(model, , data_dir=None, files=None)
+### penlike.use(model, `*`, data_dir=None, files=None)
 
 Make a model the default, the one meant by “write like me”.
 
