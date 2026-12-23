@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Iterable, Iterator, MutableMapping
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,7 @@ APP_NAME = "penlike"
 DATA_DIR_ENVVAR = "PENLIKE_DATA_DIR"
 _SETTINGS_KEY = "config/settings.json"
 _GUIDE_KEY = "config/guide.md"
+_BATCH_FILE_RE = re.compile(r"[^/]+-batch-\d{3,}\.md")
 
 
 def data_dir(data_dir: str | os.PathLike | None = None) -> Path:
@@ -170,6 +172,7 @@ class ModelStore:
         self.name = check_name(name)
         self.files = _files(files, data_dir)
         self.prefix = f"models/{name}/"
+        self.work_prefix = f"work/{name}/"
 
     def _key(self, *parts: str) -> str:
         return self.prefix + "/".join(parts)
@@ -244,9 +247,35 @@ class ModelStore:
     def keys(self) -> Iterator[str]:
         return (k for k in list(self.files) if k.startswith(self.prefix))
 
+    def work_keys(self) -> tuple[list[str], list[str]]:
+        """The files of the model's work folder: its batch files, and any other file.
+
+        A batch file is told by its name and its first line; a file someone else put
+        there, even one named like a batch, is among the others, and so is one that
+        cannot be read. Hidden files, which the store does not list, are in neither.
+        """
+        first_line = re.compile(re.escape(self.batch_title()) + r"\d+\r?\n")
+        batch_files, others = [], []
+        for key in [k for k in self.files if k.startswith(self.work_prefix)]:
+            named_so = _BATCH_FILE_RE.fullmatch(key.removeprefix(self.work_prefix))
+            try:
+                is_batch = named_so and first_line.match(self.files[key])
+            except KeyError:  # what the store raises for a file it cannot read
+                is_batch = False
+            (batch_files if is_batch else others).append(key)
+        return batch_files, others
+
+    def batch_title(self, number: int | str = "") -> str:
+        """The first line of the model's batch file ``number`` (how it starts, without one)."""
+        return f"# {self.name}, batch {number}"
+
     def delete(self) -> int:
-        """Delete every file of the model. Returns how many were removed."""
-        keys = list(self.keys())
+        """Delete every file of the model, its batch files included, and return how many.
+
+        Other files in its work folder stay: see :meth:`work_keys`.
+        """
+        batch_files, _ = self.work_keys()
+        keys = [*self.keys(), *batch_files]
         for key in keys:
             del self.files[key]
         return len(keys)

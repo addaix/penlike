@@ -149,7 +149,7 @@ penlike use me
 penlike remove old-model
 ```
 
-`remove` only lists what would go until it is given `--yes`. Deleting is permanent; confirm with the user first.
+`remove` only lists what would go until it is given `--yes`: the model and the batch files made from its texts. Another file in its work folder is reported under `left` and stays; tell the user. Hidden files in the model's folders (an editor's backups) stay and are not reported. Deleting is permanent; confirm with the user first.
 
 ## What to tell the user when the model is built
 
