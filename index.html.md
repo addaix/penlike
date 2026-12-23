@@ -46,6 +46,8 @@ A model holds:
 
 When asked to write, `penlike brief` picks the register that fits the situation, and returns its profile, notes and examples. `penlike check` measures a draft against the same register and lists what differs, with figures.
 
+`penlike brief --figures-only` gives the measured figures alone, for a reader who is not the author: no example, note, greeting, word sequence, or name of a model or register, since any of these can name somebody the author writes to.
+
 ## Your texts stay private
 
 A model of how you write is private data, and so is everything in it. It is stored under `~/.local/share/penlike` (set `PENLIKE_DATA_DIR` to move it), never in a project folder. Do not commit a model, a profile, or texts it was built from to a repository.

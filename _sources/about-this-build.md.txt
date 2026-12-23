@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-23 13:12 UTC** from commit <a href="https://github.com/addaix/penlike/commit/d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc"><code>d7f4030</code></a> on branch <code>main</code>, for **penlike 0.0.11** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 13:50 UTC** from commit <a href="https://github.com/addaix/penlike/commit/2357e0109e166fb7d0558733f2003a65c8b4b12f"><code>2357e01</code></a> on branch <code>main</code>, for **penlike 0.0.12** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/penlike/commit/d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc"><code>d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc</code></a> |
+| Commit | <a href="https://github.com/addaix/penlike/commit/2357e0109e166fb7d0558733f2003a65c8b4b12f"><code>2357e0109e166fb7d0558733f2003a65c8b4b12f</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/penlike</code> |
-| Run | <a href="https://github.com/addaix/penlike/actions/runs/51340289136">51340289136</a> |
+| Run | <a href="https://github.com/addaix/penlike/actions/runs/51347866417">51347866417</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc</code> (in the history of the built commit) |
+| Event commit | <code>2357e0109e166fb7d0558733f2003a65c8b4b12f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/penlike/0.0.11/">0.0.11</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/penlike/0.0.12/">0.0.12</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc
+git checkout 2357e0109e166fb7d0558733f2003a65c8b4b12f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

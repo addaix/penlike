@@ -150,7 +150,7 @@ follows them when they are rebuilt. Write with it as with any model:
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
+### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, figures_only=False, data_dir=None, files=None)
 
 Everything needed to write in an author’s style, for one piece of writing.
 
@@ -161,6 +161,11 @@ drafting; check the draft against the same register afterwards.
 For a blend the figures are averaged by weight, and the notes and examples are
 given source by source, each under its name. `warnings` lists where the sources
 are too far apart for the average to describe anybody.
+
+`figures_only` leaves out every word that comes from the texts or from the people
+who keep the model: examples, notes, descriptions, greetings, signatures, word
+sequences, and the names of models and registers. Any of them can name somebody the
+author writes to. Use it when the reader of the brief is not the author.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T13:12:02Z",
+  "built_at": "2026-12-23T13:50:13Z",
   "package": {
     "name": "penlike",
-    "version": "0.0.11",
+    "version": "0.0.12",
     "display_name": "penlike",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc",
-    "short_commit": "d7f4030",
+    "commit": "2357e0109e166fb7d0558733f2003a65c8b4b12f",
+    "short_commit": "2357e01",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc",
+    "commit_url": "https://github.com/addaix/penlike/commit/2357e0109e166fb7d0558733f2003a65c8b4b12f",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc",
+    "sha": "2357e0109e166fb7d0558733f2003a65c8b4b12f",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51340289136",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/51340289136",
+    "run_id": "51347866417",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/51347866417",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.11",
+    "latest": "0.0.12",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 2357e0109e166fb7d0558733f2003a65c8b4b12f\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

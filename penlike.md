@@ -1,4 +1,4 @@
-> built 2026-12-23 13:12 UTC from d7f4030 (main) · penlike 0.0.11. Details: build_info.json
+> built 2026-12-23 13:50 UTC from 2357e01 (main) · penlike 0.0.12. Details: build_info.json
 
 # index.html.md
 
@@ -49,6 +49,8 @@ A model holds:
 - a way to pick **examples**.
 
 When asked to write, `penlike brief` picks the register that fits the situation, and returns its profile, notes and examples. `penlike check` measures a draft against the same register and lists what differs, with figures.
+
+`penlike brief --figures-only` gives the measured figures alone, for a reader who is not the author: no example, note, greeting, word sequence, or name of a model or register, since any of these can name somebody the author writes to.
 
 ## Your texts stay private
 
@@ -381,7 +383,7 @@ follows them when they are rebuilt. Write with it as with any model:
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, data_dir=None, files=None)
+### penlike.brief(`*`, like=None, style=None, channel=None, to=None, audience=None, reply=False, n=5, words=None, figures_only=False, data_dir=None, files=None)
 
 Everything needed to write in an author’s style, for one piece of writing.
 
@@ -392,6 +394,11 @@ drafting; check the draft against the same register afterwards.
 For a blend the figures are averaged by weight, and the notes and examples are
 given source by source, each under its name. `warnings` lists where the sources
 are too far apart for the average to describe anybody.
+
+`figures_only` leaves out every word that comes from the texts or from the people
+who keep the model: examples, notes, descriptions, greetings, signatures, word
+sequences, and the names of models and registers. Any of them can name somebody the
+author writes to. Use it when the reader of the brief is not the author.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -2260,7 +2267,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 13:12 UTC** from commit d7f4030 on branch main, for **penlike 0.0.11** (from pyproject.toml).
+This documentation was built on **2026-12-23 13:50 UTC** from commit 2357e01 on branch main, for **penlike 0.0.12** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2269,7 +2276,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc |
+| Commit              | 2357e0109e166fb7d0558733f2003a65c8b4b12f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2280,9 +2287,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51340289136                                                                   |
+| Run          | 51347866417                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc (in the history of the built commit) |
+| Event commit | 2357e0109e166fb7d0558733f2003a65c8b4b12f (in the history of the built commit) |
 
 ## Tools
 
@@ -2307,13 +2314,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.11, the same as the documented version.
+Latest release: 0.0.12, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc
+git checkout 2357e0109e166fb7d0558733f2003a65c8b4b12f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

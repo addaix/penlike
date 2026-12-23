@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 13:12 UTC** from commit d7f4030 on branch main, for **penlike 0.0.11** (from pyproject.toml).
+This documentation was built on **2026-12-23 13:50 UTC** from commit 2357e01 on branch main, for **penlike 0.0.12** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc |
+| Commit              | 2357e0109e166fb7d0558733f2003a65c8b4b12f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51340289136                                                                   |
+| Run          | 51347866417                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc (in the history of the built commit) |
+| Event commit | 2357e0109e166fb7d0558733f2003a65c8b4b12f (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.11, the same as the documented version.
+Latest release: 0.0.12, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout d7f4030c479ca6cee0c7d3a2a2bf0ee732fe71fc
+git checkout 2357e0109e166fb7d0558733f2003a65c8b4b12f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
