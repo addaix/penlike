@@ -20,7 +20,9 @@ INSTRUCTIONS = (
     "Models of how an author, a group or a corpus writes, register by register. Call "
     "`brief` before writing in someone's style: it chooses the register and returns the "
     "measured profile, the notes and examples. Call `check` on the draft and revise what "
-    "it reports, at most twice. Examples are private: take the style from them, never "
+    "it reports, at most twice. `blend` saves a mix of models by weight, used by the same "
+    "verbs as one model; say that a text was written in a blend, and of whom, and keep the "
+    "condition of every source's basis. Examples are private: take the style from them, never "
     "quote them. Passing `check` does not mean a text would pass for the author's. Write "
     "in a person's style only for that person or with their agreement."
 )

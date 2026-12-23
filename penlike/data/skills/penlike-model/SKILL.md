@@ -1,6 +1,6 @@
 ---
 name: penlike-model
-description: Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to "build a model of how I write", "make a write-like-me model", "model this author's style", "model our house style", "learn my writing style from my emails", "what registers do I have", "name this register", "split or merge these styles", "add notes on how I write", "update my style model with new texts", "show my style model", or "delete the model". Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
+description: Build, inspect, change or delete a penlike style model of how an author, a group or a corpus writes. Use when asked to "build a model of how I write", "make a write-like-me model", "model this author's style", "model our house style", "learn my writing style from my emails", "what registers do I have", "name this register", "split or merge these styles", "blend these two styles", "mix my style with X", "add notes on how I write", "update my style model with new texts", "show my style model", or "delete the model". Covers making the model, building registers and profiles, finding and naming new registers, recording sourced notes with parallel penlike-reader agents, and how a person, a group and a corpus differ. Use penlike-source to choose and read the texts, and penlike to write with the finished model.
 license: MIT
 metadata:
   audience: users
@@ -138,7 +138,24 @@ penlike propose me
 
 Gathering skips texts the model already has. Registers, names and notes survive every rebuild.
 
-## 7. Inspect and delete
+## 7. Blend models
+
+A blend mixes two or more built models by weight, and is then used like one model.
+
+```bash
+penlike blend warm-docs me=2 house-style=1 --description "our docs, a little more like me"
+penlike blend two-of-me me:email.one=1 me:document=3
+penlike brief --like warm-docs --channel document
+```
+
+1. Ask what each source should bring, and set the weights from that. They count relative to each other. To change them, run `blend` again with the same name.
+2. Name a register (`model:register`) when a source should always lend the same one. Otherwise each source is routed by the situation, and a source that never wrote in it gives a guess.
+3. Read the brief before handing the blend over. If it lists figures too far apart to average, tell the user: closer registers or a clearly heavier source fix it, a finer weight does not.
+4. When two sources' notes contradict each other, ask the user which holds, and record it on the blend: `penlike note warm-docs "Contractions are fine, even in reference pages." --source "the user"`. Give `--source`, or the note is only a hypothesis. Notes on the blend come before its sources' notes.
+
+Blending someone's style into another is still imitating them. Every source's basis keeps its own condition, and all of them hold for the blend; make one only from models whose basis allows it. A blend saves only its recipe: it follows its sources when they are rebuilt, and stops working when one is removed, even if another model takes its name (`remove` lists the blends that need a model).
+
+## 8. Inspect and delete
 
 ```bash
 penlike models
