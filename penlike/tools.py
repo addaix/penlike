@@ -1584,6 +1584,7 @@ def brief(
     reply: bool = False,
     n: int = 5,
     words: int | None = None,
+    figures_only: bool = False,
     data_dir: str | None = None,
     files: MutableMapping | None = None,
 ) -> dict:
@@ -1596,7 +1597,23 @@ def brief(
     For a blend the figures are averaged by weight, and the notes and examples are
     given source by source, each under its name. ``warnings`` lists where the sources
     are too far apart for the average to describe anybody.
+
+    ``figures_only`` leaves out every word that comes from the texts or from the people
+    who keep the model: examples, notes, descriptions, greetings, signatures, word
+    sequences, and the names of models and registers. Any of them can name somebody the
+    author writes to. Use it when the reader of the brief is not the author.
     """
+    if figures_only:
+        return _figures_brief(
+            like=like,
+            style=style,
+            channel=channel,
+            to=to,
+            audience=audience,
+            reply=reply,
+            data_dir=data_dir,
+            files=files,
+        )
     chosen = route(
         like=like,
         style=style,
@@ -1657,6 +1674,44 @@ def brief(
         "model": store.name,
         "register": rid,
         "how": chosen["how"],
+        "provisional": bool(profile.get("provisional")),
+        "text": "\n".join(parts),
+    }
+
+
+#: What a figures-only brief may take from a profile: numbers, and words from penlike's own
+#: closed lists (feature labels, function words). A new profile key stays out until named here.
+_FIGURES = ("n_docs", "n_words", "provisional", "scalars", "presence", "differences")
+
+
+def _figures_brief(*, data_dir: Any, files: Any, **request: Any) -> dict:
+    """The measured figures alone: no text of the author's, no note, no name."""
+    try:
+        chosen = route(data_dir=data_dir, files=files, **request)
+        if "sources" in chosen:
+            profile, _ = _blend_profile(chosen, data_dir=data_dir, files=files)
+        else:
+            store = _store(chosen["model"], data_dir=data_dir, files=files)
+            profile = store.read_profile(chosen["register"]) or {}
+    except PenlikeError:  # its message lists models and registers by name
+        raise PenlikeError(
+            "no figures to give for this request. The author can see why with the same "
+            "command without --figures-only"
+        ) from None
+    profile = {key: profile[key] for key in _FIGURES if key in profile}
+    guess = chosen["how"] in ("fallback", "channel")
+    parts = [
+        "# How this author writes, in figures",
+        "No example, note, greeting or name is given here: they are private to the author.",
+        *(["The kind of writing was guessed, so hold to these loosely."] if guess else []),
+        "",
+        render_profile(profile, differences=profile.get("differences")),
+        "",
+        _RESPONSIBLE_USE,
+    ]
+    return {
+        "ok": True,
+        "summary": "figures only",
         "provisional": bool(profile.get("provisional")),
         "text": "\n".join(parts),
     }
