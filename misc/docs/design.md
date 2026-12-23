@@ -83,6 +83,19 @@ returns a brief with a measured profile and examples, and a list of what in the 
 9. **Every model records its basis** (self, consent, public), and the brief carries the responsible-use text.
 10. **The word lists are English.** On other languages the language-neutral features hold and the word-list rates read low. Stated in the module and the README.
 
+## Blending, added December 2026
+
+A blend mixes two or more models by weight and is used where one model is used.
+
+1. **A recipe, not a copy.** A blend is a model of kind `blend` whose `model.json` holds its sources, their weights and nothing derived. It is recomputed at each use, which measures nothing again: it reads the sources' stored profiles. So there is no second copy of private text or figures, no staleness to track, and a removed source is an error, never a silent change of weights.
+2. **Registers are routed per source**, because a register belongs to one author. The result is written `me:email.one+house-style:document`, which `--style` takes back, so the check uses the registers of the brief.
+3. **Code combines figures; it does not combine prose.** Means, medians and shares of texts are averaged by weight. Notes are shown whole, attributed, heaviest source first. Whether two notes contradict each other is a judgement about meaning, so it is left to the agent that reads them, with a fixed rule for settling it (the first wins, and the user is told).
+4. **The spread of a blend is its sources' own spread**, pooled. Counting the distance between the sources as spread would make the check more lenient the worse the sources fit together.
+5. **An average nobody writes is reported.** The test is the range a brief already prints: when the blended figure is outside one spread of every source's mean, no source usually writes that way. For habits, which one text either shows or not, the test is that `check` would hold the two sources to opposite rules.
+6. **The function-word distance is not blended.** Each author's is scored against that author's own texts, so the scales differ. `check` gives one distance per source.
+7. **The strictest basis wins** (`self`, then `consent`, then `public`, then none recorded), every source's basis is stated, and signatures are left out. Only a blend of a person's own models is treated as that person's writing.
+8. **A blend of blends is refused.** Name the sources instead; nested weights are easy to misread.
+
 ## What the review before release changed
 
 An independent review, briefed to refute the release, found two blocking faults and both were fixed before the first version: a register name taken from a sourcer or from a custom `situate` was used as a file name unchecked, and `build(situate=)`, which loads a function from a file, was reachable over MCP. Register names are now validated wherever they enter, and `situate` is hidden on remote surfaces. It also found that naming a finer register emptied its parent, that quote stripping both leaked and over-cut, and that stored figures had no version. Each has a test in `tests/`.

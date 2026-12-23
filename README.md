@@ -110,6 +110,29 @@ A proposal is a question: you name the register, or decline. A named register ke
 | `--channel email --audience many` | the one for that situation |
 | nothing | the largest, and the brief says it is a guess |
 
+## Blend styles
+
+A blend is a mix of two or more models, by weight. Use it wherever one model goes:
+
+```bash
+penlike blend warm-docs me=2 house-style=1 --description "our docs, a little more like me"
+penlike brief --like warm-docs --channel document
+penlike check draft.md --like warm-docs
+```
+
+Weights count relative to each other: `me=2 house-style=1` is two thirds and one third. `me:email.one=2` keeps a source on one register, and one model can appear twice with two registers. The same command with other weights changes the blend; `penlike remove` deletes it and leaves its sources alone.
+
+| Part of a model | In a blend |
+|---|---|
+| figures (lengths, rates, habits) | averaged by weight, with each source's own figure next to the average |
+| figures too far apart | reported as a warning: the average is a style nobody has, so pick one source's figure |
+| notes | not merged: shown whole under their source's name, heaviest first, and that order settles a contradiction |
+| greetings, closing formulas, word sequences | kept, each with the name of its source; signatures are left out |
+| examples | shared out by weight, each with the name of its author |
+| basis | every source's is stated, and the blend is held to the strictest |
+
+Only the recipe is saved. A blend is worked out from its sources at each use: rebuild a source and the blend follows; remove one and the blend stops with an error that names it.
+
 ## One person, a group, a corpus
 
 ```bash

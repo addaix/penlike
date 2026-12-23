@@ -68,7 +68,7 @@ def test_mcp_exposes_the_same_verbs_without_host_reach():
     from penlike import mcp
 
     names = mcp.tool_names()
-    assert "brief" in names and "check" in names
+    assert {"brief", "check", "blend"} <= set(names)
     assert not {"gather", "remove", "batches", "install_skills"} & set(names)
     import inspect
 

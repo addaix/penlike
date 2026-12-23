@@ -17,8 +17,9 @@ Surfaces built: shipped skills (primary), command line, MCP. All three come from
 ## Rules
 
 1. **No private data in this repository.** Tests use the invented author in `tests/corpus.py`. `tests/test_no_private_data.py` enforces the mechanical part. Examples in docstrings, docs and skills use invented text and `example.org` addresses.
-2. A module must not share its name with a verb (`penlike.measure` the function would shadow `penlike.measure` the module). That is why the modules are `features`, `routing`, `screening`, `sourcers`.
+2. A module must not share its name with a verb (`penlike.measure` the function would shadow `penlike.measure` the module). That is why the modules are `features`, `routing`, `screening`, `sourcers`, `blending`.
 3. Verbs take and return JSON-ready values, take no `*args`, and hold no state between calls.
 4. The core imports no surface library. `cw`, `py2mcp`, `ductus` and `correspond` are imported where they are used.
 5. Skills live in `penlike/data/skills/`, agents in `penlike/data/agents/`. `.claude/skills/<name>` and `.claude/agents/<name>.md` are relative symlinks to them. A command named in a skill must be a verb: `tests/test_surfaces.py` checks it.
-6. A merge to `main` publishes to PyPI.
+6. A blend is a recipe (`penlike/blending.py`): never copy a source's text, notes or figures into it. A verb that needs texts refuses a blend through `_store`; one that takes a blend asks for it with `blends=True`.
+7. A merge to `main` publishes to PyPI.

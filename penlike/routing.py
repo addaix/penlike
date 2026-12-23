@@ -31,6 +31,7 @@ __all__ = [
     "DEFAULT_MIN_SEPARATION",
     "dp_means",
     "excerpt",
+    "has_style",
     "nearest",
     "propose",
     "route",
@@ -220,6 +221,15 @@ def _match_style(style: str, registers: Mapping[str, Mapping[str, Any]]) -> list
         or wanted in str(record.get("name") or "").lower()
         or wanted in str(record.get("description") or "").lower()
     ]
+
+
+def has_style(registers: Mapping[str, Mapping[str, Any]], style: str) -> bool:
+    """Whether a register that holds texts answers to ``style``, by the rule of :func:`route`.
+
+    >>> has_style({"email.one": {"n_docs": 3}}, "one"), has_style({"email.one": {}}, "one")
+    (True, False)
+    """
+    return any(registers[rid].get("n_docs") for rid in _match_style(style, registers))
 
 
 def route(

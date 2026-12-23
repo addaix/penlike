@@ -10,6 +10,9 @@ The life of a model, in verbs::
     new -> gather -> screen (optional) -> build -> propose / register_add -> note
     then, for every piece of writing:  brief -> (draft) -> check -> (revise)
 
+A ``blend`` of built models is used in ``brief``, ``exemplars``, ``route`` and ``check``
+exactly where one model is.
+
 >>> files = {}
 >>> new("ada", description="Ada's letters", files=files)["ok"]
 True
@@ -25,7 +28,7 @@ import json
 import re
 import warnings as _warnings
 from collections import Counter
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -33,8 +36,20 @@ from penlike import routing as _registers
 from penlike import screening as _screen
 from penlike import sourcers as _sources
 from penlike.base import AI_ERA_START, PenlikeError, normalize_doc, parse_date
+from penlike.blending import (
+    BLEND,
+    conflict_lines,
+    describe_recipe,
+    parse_source,
+    read_style,
+    shares,
+    source_name,
+    split_count,
+    write_style,
+)
 from penlike.features import measure as _measure
 from penlike.profile import (
+    blend_profiles,
     build_norm,
     build_profile,
     norm_is_current,
@@ -71,7 +86,8 @@ KINDS = {
     "group": "several authors who share a style (a team, a sector, a house style); everyone's texts are kept",
     "corpus": "any set of texts, with or without known authors or readers",
 }
-#: On what basis the texts may be used to imitate their author.
+#: On what basis the texts may be used to imitate their author, the loosest first: a
+#: blend is held to the last one found among its sources.
 BASES = {
     "self": "the model is of the person building it",
     "consent": "the author agreed to be modelled",
@@ -124,7 +140,12 @@ def without(func, hidden=HIDDEN_PARAMETERS):
     return verb
 
 
-def _store(model: str | None, *, data_dir: Any, files: Any) -> ModelStore:
+def _store(model: str | None, *, data_dir: Any, files: Any, blends: bool = False) -> ModelStore:
+    """The store of the model asked for, or of the default one.
+
+    A blend has no texts and no registers, so a verb that works on those refuses it;
+    ``blends`` is for the verbs that take one.
+    """
     name = model or settings(data_dir=data_dir, files=files).get("default_model")
     if not name:
         names = model_names(data_dir=data_dir, files=files)
@@ -137,7 +158,31 @@ def _store(model: str | None, *, data_dir: Any, files: Any) -> ModelStore:
                 f"which model? There are {len(names)}: {', '.join(names)}. Name one, or "
                 "set a default with: penlike use <model>"
             )
-    return ModelStore(name, data_dir=data_dir, files=files).require()
+    store = ModelStore(name, data_dir=data_dir, files=files).require()
+    recipe = _recipe(store)
+    if recipe and not blends:
+        raise PenlikeError(
+            f"{name!r} is a blend: it has no texts, registers or profile of its own. Do this "
+            f"on one of its sources: {', '.join(dict.fromkeys(s['model'] for s in recipe))}"
+        )
+    return store
+
+
+def _recipe(store: ModelStore) -> list[dict[str, Any]]:
+    """The sources of a blend; empty for any other model."""
+    meta = store.read_model()
+    return meta["sources"] if meta.get("kind") == BLEND else []
+
+
+def _source_store(source: Mapping[str, Any], *, data_dir: Any, files: Any) -> ModelStore:
+    """The store of one source of a blend: a model that exists and is not itself a blend."""
+    store = ModelStore(source["model"], data_dir=data_dir, files=files).require()
+    if _recipe(store):
+        raise PenlikeError(
+            f"{store.name!r} is itself a blend ({describe_recipe(_recipe(store))}); name its "
+            "sources instead"
+        )
+    return store
 
 
 def _now() -> str:
@@ -158,10 +203,12 @@ def models(*, data_dir: str | None = None, files: MutableMapping | None = None) 
     for name in model_names(data_dir=data_dir, files=files):
         store = ModelStore(name, data_dir=data_dir, files=files)
         meta = store.read_model()
+        recipe = _recipe(store)
         found.append(
             {
                 "name": name,
                 "kind": meta.get("kind"),
+                **({"sources": recipe} if recipe else {}),
                 "description": meta.get("description", ""),
                 "documents": meta.get("n_docs", 0),
                 "registers": len([r for r in store.read_registers().values() if r.get("n_docs")]),
@@ -169,8 +216,13 @@ def models(*, data_dir: str | None = None, files: MutableMapping | None = None) 
             }
         )
     lines = [
-        f"{'*' if m['default'] else ' '} {m['name']}  ({m['kind']}, {m['documents']} texts, "
-        f"{m['registers']} registers)  {m['description']}"
+        f"{'*' if m['default'] else ' '} {m['name']}  ("
+        + (
+            f"blend: {describe_recipe(m['sources'])}"
+            if m.get("sources")
+            else f"{m['kind']}, {m['documents']} texts, {m['registers']} registers"
+        )
+        + f")  {m['description']}"
         for m in found
     ]
     text = "\n".join(lines) if lines else "No models yet. Make one with: penlike new me"
@@ -231,6 +283,75 @@ def new(
     }
 
 
+def blend(
+    model: str,
+    sources: list[str],
+    *,
+    description: str | None = None,
+    data_dir: str | None = None,
+    files: MutableMapping | None = None,
+) -> dict:
+    """Make a blend of two or more models, or change the weights of one.
+
+    Each of ``sources`` is ``model``, ``model=weight`` or ``model:register=weight``.
+    Weights count relative to each other (``me=2 house=1`` is two thirds and one third).
+    Naming a register keeps that source on it; otherwise each source is routed by the
+    situation, like a model on its own. One model may appear twice, with two registers.
+
+    Only the recipe is saved. The blend is worked out from its sources at each use, so it
+    follows them when they are rebuilt. Write with it as with any model:
+    ``brief --like <blend>``.
+    """
+    check_name(model)
+    store = ModelStore(model, data_dir=data_dir, files=files)
+    before = _recipe(store)
+    if store.exists() and not before:
+        raise PenlikeError(f"{model!r} is a model with texts, not a blend; choose another name")
+    recipe = [parse_source(spec) for spec in sources]
+    for source in recipe:
+        origin = _source_store(source, data_dir=data_dir, files=files)
+        if source["register"]:
+            source["register"] = _registers.route(
+                origin.read_registers(), (), style=source["register"]
+            )["register"]
+    if len(recipe) < 2:
+        raise PenlikeError(
+            "a blend needs two sources or more; to write like one model, name it: "
+            "penlike brief --like <model>"
+        )
+    pinned: dict[str, list[str | None]] = {}
+    for source in recipe:
+        pinned.setdefault(source["model"], []).append(source["register"])
+    for name, chosen in pinned.items():
+        if len(chosen) > 1 and (None in chosen or len(set(chosen)) < len(chosen)):
+            raise PenlikeError(
+                f"{name!r} is given twice; each time must name a different register, "
+                f"as in {name}:email.one"
+            )
+    meta = store.read_model()
+    store.write_model(
+        {
+            "name": model,
+            "kind": BLEND,
+            "description": meta.get("description", "") if description is None else description,
+            "sources": recipe,
+            "created": meta.get("created") or _now(),
+            "changed": _now(),
+        }
+    )
+    summary = f"{'changed' if before else 'made'} the blend {model!r}: {describe_recipe(recipe)}"
+    if before:
+        summary += f" (was {describe_recipe(before)})"
+    return {
+        "ok": True,
+        "summary": summary,
+        "model": model,
+        "sources": recipe,
+        "text": f"{summary}\nNext: penlike brief --like {model}, which also says where the "
+        "sources are too far apart to average",
+    }
+
+
 def use(model: str, *, data_dir: str | None = None, files: MutableMapping | None = None) -> dict:
     """Make a model the default, the one meant by "write like me"."""
     ModelStore(model, data_dir=data_dir, files=files).require()
@@ -246,7 +367,9 @@ def show(
     files: MutableMapping | None = None,
 ) -> dict:
     """Show one model: what it is of, where its texts came from, and its registers."""
-    store = _store(model, data_dir=data_dir, files=files)
+    store = _store(model, data_dir=data_dir, files=files, blends=True)
+    if _recipe(store):
+        return _show_blend(store, data_dir=data_dir, files=files)
     meta, records = store.read_model(), store.read_registers()
     docs = store.read_docs()
     excluded = Counter(doc["excluded"] for doc in docs if doc.get("excluded"))
@@ -271,6 +394,45 @@ def show(
     }
 
 
+def _show_blend(store: ModelStore, *, data_dir: Any, files: Any) -> dict:
+    meta, recipe = store.read_model(), _recipe(store)
+    lines = [f"{store.name}: a blend, worked out from its sources at each use"]
+    if meta.get("description"):
+        lines.append(meta["description"])
+    found = []
+    for source, share in zip(recipe, shares(recipe)):
+        try:
+            origin = _source_store(source, data_dir=data_dir, files=files)
+            basis = origin.read_model().get("basis")
+            _built(origin)
+            problem = None
+        except PenlikeError as error:
+            problem = str(error)
+            basis = ModelStore(source["model"], data_dir=data_dir, files=files).read_model()
+            basis = basis.get("basis")
+        found.append({**source, "share": round(share, 4), "basis": basis, "problem": problem})
+        lines.append(f"  {share:.0%} {source_name(source)}, basis: {basis or 'not recorded'}")
+        if problem:
+            lines.append(f"      cannot be used: {problem}")
+    basis = _strictest(s["basis"] for s in found)
+    lines.append(f"held to the strictest basis: {basis or 'not recorded'}")
+    return {
+        "ok": not any(s["problem"] for s in found),
+        "summary": f"{store.name}: a blend of {describe_recipe(recipe)}",
+        "model": {**meta, "basis": basis},
+        "sources": found,
+        "registers": {},
+        "text": "\n".join(lines),
+    }
+
+
+def _strictest(bases: Iterable[str | None]) -> str | None:
+    """The strictest of several bases; one that is missing or unknown is stricter than any."""
+    order = list(BASES)
+    found = max(bases, key=lambda b: order.index(b) if b in order else len(order))
+    return found if found in order else None
+
+
 @host_mutating
 def remove(
     model: str,
@@ -284,7 +446,8 @@ def remove(
     The batch files made from its texts (see ``batches``) go too. A removal that was
     stopped halfway can be repeated. Any other file in its work folder is listed under
     ``left`` and never deleted. Hidden files, such as an editor's backups, are neither
-    deleted nor listed.
+    deleted nor listed. The blends made from the model are listed under ``used_by``: they
+    stay, and cannot be used without it.
     """
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
@@ -294,6 +457,13 @@ def remove(
     if files is None:
         left = [str(_data_dir(data_dir) / key) for key in left]
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
+    used_by = [
+        name
+        for name in model_names(files=store.files)
+        if model in {s["model"] for s in _recipe(ModelStore(name, files=store.files))}
+    ]
+    if used_by:
+        note += f"; blends that cannot be used without it: {', '.join(used_by)}"
     if not yes:
         summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
         return {
@@ -302,6 +472,7 @@ def remove(
             "summary": summary,
             "files": keys,
             "left": left,
+            "used_by": used_by,
             "text": "\n".join([summary, *keys]),
         }
     current = settings(data_dir=data_dir, files=files)
@@ -309,7 +480,12 @@ def remove(
         current.pop("default_model")
         write_settings(current, data_dir=data_dir, files=files)
     store.delete()
-    return {"ok": True, "summary": f"deleted {model!r} ({len(keys)} files){note}", "left": left}
+    return {
+        "ok": True,
+        "summary": f"deleted {model!r} ({len(keys)} files){note}",
+        "left": left,
+        "used_by": used_by,
+    }
 
 
 # -- sources -------------------------------------------------------------------------
@@ -702,7 +878,7 @@ def build(
         by_register.setdefault(doc["register"], []).append(doc)
     reference_profile = None
     if reference:
-        other = ModelStore(reference, data_dir=data_dir, files=files).require()
+        other = _store(reference, data_dir=data_dir, files=files)
         reference_profile = (other.read_profile(_NORM) or {}).get("profile")
         if not reference_profile:
             raise PenlikeError(
@@ -1006,9 +1182,10 @@ def note(
     For example how they open a request, what they explain and what they assume,
     how they disagree. ``source`` says what the note rests on (text ids, such as
     ``doc:3f2a...``); a note without one is filed as a hypothesis. ``register`` is
-    ``general`` for what holds everywhere.
+    ``general`` for what holds everywhere, and the only one on a blend, where a note
+    says how a conflict between the sources was settled.
     """
-    store = _store(model, data_dir=data_dir, files=files)
+    store = _store(model, data_dir=data_dir, files=files, blends=True)
     if register != GENERAL and register not in store.read_registers():
         raise PenlikeError(
             f"no register {register!r}; use one of the model's registers or {GENERAL!r}"
@@ -1046,7 +1223,7 @@ def notes(
     files: MutableMapping | None = None,
 ) -> dict:
     """Read the notes on a model: one register's, or all of them."""
-    store = _store(model, data_dir=data_dir, files=files)
+    store = _store(model, data_dir=data_dir, files=files, blends=True)
     wanted = [register] if register else store.note_registers()
     found = {rid: store.read_notes(rid) for rid in wanted if store.read_notes(rid).strip()}
     text = "\n\n".join(found.values()) if found else "No notes yet. Record one with: penlike note"
@@ -1146,17 +1323,92 @@ def route(
     ...), whom it is ``to``, the ``audience`` size (one, few, many, public), and
     whether it is a ``reply``. With nothing given, the register with the most text
     is returned and marked as a fallback.
+
+    In a blend every source is routed on its own. A ``style`` applies to the sources
+    that have it, and ``model:register+model:register`` names one for each.
     """
-    store = _store(like, data_dir=data_dir, files=files)
+    store = _store(like, data_dir=data_dir, files=files, blends=True)
+    situation = {
+        "channel": channel,
+        "to": to or (),
+        "audience": audience,
+        "reply": reply if (reply or channel == "github") else None,
+    }
+    if _recipe(store):
+        return _route_blend(store, style, situation, data_dir=data_dir, files=files)
     records, _ = _built(store)
-    chosen = _registers.route(
-        records, store.read_docs(), style=style, channel=channel, to=to or (),
-        audience=audience, reply=reply if (reply or channel == "github") else None,
-    )  # fmt: skip
+    chosen = _registers.route(records, store.read_docs(), style=style, **situation)
     text = f"{chosen['register']} ({chosen['how']}): {chosen['reason']}"
     if chosen["alternatives"]:
         text += "\nother registers: " + ", ".join(chosen["alternatives"])
     return {"ok": True, "summary": text.split("\n")[0], "model": store.name, **chosen, "text": text}
+
+
+#: The ways a register is chosen, the surest first. A blend is as sure as its least sure source.
+_HOW = ("named", "readers", "situation", "channel", "fallback")
+
+
+def _route_blend(
+    store: ModelStore, style: str | None, situation: Mapping[str, Any], *, data_dir: Any, files: Any
+) -> dict:
+    recipe = _recipe(store)
+    named = read_style(style, [s["model"] for s in recipe])
+    unused = set(named or ())
+    taken = False
+    parts = []
+    for source, share in zip(recipe, shares(recipe)):
+        name = source["model"]
+        try:
+            origin = _source_store(source, data_dir=data_dir, files=files)
+            records, _ = _built(origin)
+            wanted = source["register"]
+            if named:
+                own = [(m, r) for m, r in named if m == name and (not wanted or r == wanted)]
+                unused -= set(own)
+                wanted = wanted or (own[0][1] if own else None)
+            elif style and not wanted and _registers.has_style(records, style):
+                wanted, taken = style, True
+            chosen = _registers.route(records, origin.read_docs(), style=wanted, **situation)
+            if source["register"] and chosen["register"] != source["register"]:
+                # A style may match part of a name; a recipe means one register exactly.
+                raise PenlikeError(
+                    f"its register {source['register']!r} is gone (there are: "
+                    f"{', '.join(sorted(records))}); write the recipe again with: penlike blend"
+                )
+        except PenlikeError as error:
+            raise PenlikeError(f"the blend {store.name!r} cannot use {name!r}: {error}") from None
+        parts.append({"model": name, "weight": round(share, 4), **chosen})
+    if unused or (style and not named and not taken):
+        raise PenlikeError(
+            f"the style {style!r} names no register that the blend {store.name!r} "
+            f"({describe_recipe(recipe)}) is free to use"
+        )
+    register = write_style([(p["model"], p["register"]) for p in parts])
+    how = max((p["how"] for p in parts), key=_HOW.index)
+    lines = [
+        f"{p['weight']:.0%} {p['model']}:{p['register']} ({p['how']}): {p['reason']}" for p in parts
+    ]
+    return {
+        "ok": True,
+        "summary": f"{register} ({how})",
+        "model": store.name,
+        "register": register,
+        "name": register,
+        "how": how,
+        "reason": "; ".join(lines),
+        "alternatives": [f"{p['model']}:{r}" for p in parts for r in p["alternatives"]],
+        "sources": parts,
+        "text": "\n".join([f"the blend {store.name}, least sure source: {how}", *lines]),
+    }
+
+
+def _example(doc: Mapping[str, Any], *, author: str = "") -> str:
+    return (
+        f'<example id="{doc["id"]}" date="{doc["date"] or "undated"}"'
+        + (f' author="{author}"' if author else "")
+        + (f' excerpt="true" of_words="{doc["of_words"]}"' if doc.get("excerpt") else "")
+        + f">\n{doc['text']}\n</example>"
+    )
 
 
 def exemplars(
@@ -1177,7 +1429,8 @@ def exemplars(
     Texts to the same readers come first, then a spread over readers and dates.
     ``words`` prefers examples near the length of what is to be written. A register
     of long texts gives up to three excerpts of about ``words`` words instead:
-    whole paragraphs from the middle of a text, labelled with the text's id.
+    whole paragraphs from the middle of a text, labelled with the text's id. A blend
+    shares ``n`` out by weight, and every example names the source it is by.
     """
     chosen = route(
         like=like,
@@ -1189,6 +1442,10 @@ def exemplars(
         data_dir=data_dir,
         files=files,
     )
+    if "sources" in chosen:
+        return _blend_exemplars(
+            chosen, n=n, situation={"to": to, "words": words}, data_dir=data_dir, files=files
+        )
     store = _store(chosen["model"], data_dir=data_dir, files=files)
     members = [d for d in store.read_docs() if d.get("register") == chosen["register"]]
     picked = _registers.select_exemplars(members, n=n, to=to or (), words=words)
@@ -1202,19 +1459,67 @@ def exemplars(
         }
         for d in picked
     ]
-    blocks = [
-        f'<example id="{d["id"]}" date="{d["date"] or "undated"}"'
-        + (f' excerpt="true" of_words="{d["of_words"]}"' if d.get("excerpt") else "")
-        + f">\n{d['text']}\n</example>"
-        for d in shown
-    ]
     return {
         "ok": bool(shown),
         "summary": f"{len(shown)} {'excerpts' if any(d.get('excerpt') for d in shown) else 'examples'} from {chosen['register']}",
         "register": chosen["register"],
         "exemplars": shown,
-        "text": "\n\n".join(blocks),
+        "text": "\n\n".join(_example(d) for d in shown),
     }
+
+
+def _blend_exemplars(
+    chosen: Mapping[str, Any], *, n: int, situation: Mapping[str, Any], data_dir: Any, files: Any
+) -> dict:
+    parts = chosen["sources"]
+    shown = []
+    for part, count in zip(parts, split_count(n, [p["weight"] for p in parts])):
+        found = exemplars(
+            like=part["model"], style=part["register"], n=count, **situation,
+            data_dir=data_dir, files=files,
+        )  # fmt: skip
+        author = f"{part['model']}:{part['register']}"
+        shown += [{**d, "author": author} for d in found["exemplars"]]
+    return {
+        "ok": bool(shown),
+        "summary": f"{len(shown)} examples from {chosen['register']}",
+        "register": chosen["register"],
+        "exemplars": shown,
+        "text": "\n\n".join(_example(d, author=d["author"]) for d in shown),
+    }
+
+
+def _blend_profile(
+    chosen: Mapping[str, Any], *, data_dir: Any, files: Any
+) -> tuple[dict[str, Any], list[tuple[str, ModelStore, dict[str, Any]]]]:
+    """The blended profile of a routed blend, and each source's name, store and own profile."""
+    parts = []
+    for part in chosen["sources"]:
+        store = _store(part["model"], data_dir=data_dir, files=files)
+        profile = store.read_profile(part["register"]) or {}
+        parts.append((f"{part['model']}:{part['register']}", store, profile))
+    weights = [part["weight"] for part in chosen["sources"]]
+    blended = blend_profiles([(name, w, p) for (name, _, p), w in zip(parts, weights)])
+    return blended, parts
+
+
+def _example_lines(found: Mapping[str, Any]) -> list[str]:
+    lines = [
+        "Take the style from these, never the content. They are private: do not quote them in what you write."
+    ]
+    if any(d.get("excerpt") for d in found["exemplars"]):
+        lines.append(
+            "Texts in this register are long: these are excerpts (whole paragraphs from the middle of a text), not whole texts."
+        )
+    return [*lines, found["text"] or "(no example of usable length in this register)"]
+
+
+def _check_lines(model: str, register: str) -> list[str]:
+    return [
+        "## After drafting",
+        f"Check the draft against this register: penlike check <draft> --like {model} --style {register}",
+        "Change what it reports, and check once more. Stop after two rounds.",
+    ]
 
 
 def brief(
@@ -1235,6 +1540,10 @@ def brief(
     Routes the request to a register, then returns that register's measured
     profile, the notes on it, and examples by the author. Read it before
     drafting; check the draft against the same register afterwards.
+
+    For a blend the figures are averaged by weight, and the notes and examples are
+    given source by source, each under its name. ``warnings`` lists where the sources
+    are too far apart for the average to describe anybody.
     """
     chosen = route(
         like=like,
@@ -1246,6 +1555,10 @@ def brief(
         data_dir=data_dir,
         files=files,
     )
+    if "sources" in chosen:
+        return _blend_brief(
+            chosen, n=n, situation={"to": to, "words": words}, data_dir=data_dir, files=files
+        )
     store = _store(chosen["model"], data_dir=data_dir, files=files)
     meta = store.read_model()
     rid = chosen["register"]
@@ -1278,19 +1591,9 @@ def brief(
     parts += [
         "",
         f"## Examples by {subject}",
-        "Take the style from these, never the content. They are private: do not quote them in what you write.",
-        *(
-            [
-                "Texts in this register are long: these are excerpts (whole paragraphs from the middle of a text), not whole texts."
-            ]
-            if any(d.get("excerpt") for d in found["exemplars"])
-            else []
-        ),
-        found["text"] or "(no example of usable length in this register)",
+        *_example_lines(found),
         "",
-        "## After drafting",
-        f"Check the draft against this register: penlike check <draft> --like {store.name} --style {rid}",
-        "Change what it reports, and check once more. Stop after two rounds.",
+        *_check_lines(store.name, rid),
         "",
         _RESPONSIBLE_USE
         if meta.get("basis") != "self" or meta["kind"] != "person"
@@ -1305,6 +1608,112 @@ def brief(
         "provisional": bool(profile.get("provisional")),
         "text": "\n".join(parts),
     }
+
+
+def _blend_brief(
+    chosen: Mapping[str, Any], *, n: int, situation: Mapping[str, Any], data_dir: Any, files: Any
+) -> dict:
+    store = _store(chosen["model"], data_dir=data_dir, files=files, blends=True)
+    profile, parts = _blend_profile(chosen, data_dir=data_dir, files=files)
+    found = _blend_exemplars(chosen, n=n, situation=situation, data_dir=data_dir, files=files)
+    warnings = conflict_lines(profile)
+    routed = chosen["sources"]
+    lines = [
+        f"# Writing in the blend {store.name}: {describe_recipe(_recipe(store))}",
+        "A blend of the styles below. None of their authors writes exactly this way.",
+        *(
+            f"- {p['weight']:.0%} {p['model']}, register {p['register']}, by {p['how']}: {p['reason']}."
+            for p in routed
+        ),
+    ]
+    if store.read_model().get("description"):
+        lines.append(store.read_model()["description"])
+    if guessed := [p for p in routed if p["how"] in ("fallback", "channel")]:
+        lines.append(
+            "A register is a guess for: "
+            + "; ".join(
+                f"{p['model']} (others: {', '.join(p['alternatives']) or 'none'})" for p in guessed
+            )
+            + ". Name one with --style, or fix it in the recipe as <model>:<register>."
+        )
+    lines += ["", "## The blend, measured", render_profile(profile)]
+    if warnings:
+        lines += [
+            "",
+            "## Where the sources are too far apart to average",
+            "Do not aim between them: choose one source's figure and keep to it through the text. "
+            "The check will report it; leave that one, and say which source you followed.",
+            *(f"- {line}" for line in warnings),
+        ]
+    lines += ["", *_blend_note_lines(store, parts, profile["sources"])]
+    lines += [
+        "## Examples, each by the source it names",
+        *_example_lines(found),
+        "",
+        *_check_lines(store.name, chosen["register"]),
+        "",
+        *_blend_use_lines([origin.read_model() for _, origin, _ in parts]),
+    ]
+    return {
+        "ok": True,
+        "summary": f"brief for the blend {store.name}, {chosen['register']} ({chosen['how']})",
+        "model": store.name,
+        "register": chosen["register"],
+        "how": chosen["how"],
+        "provisional": profile["provisional"],
+        "sources": profile["sources"],
+        "warnings": warnings,
+        "text": "\n".join(lines),
+    }
+
+
+def _blend_note_lines(
+    store: ModelStore,
+    parts: Sequence[tuple[str, ModelStore, Any]],
+    weighed: Sequence[Mapping[str, Any]],
+) -> list[str]:
+    """Every note that applies, whole, under its source's name, the heaviest source first."""
+    own = store.read_notes(GENERAL).strip()
+    blocks = [f"### On the blend itself\n{own}"] if own else []
+    seen = set()
+    for (name, origin, _), source in sorted(
+        zip(parts, weighed), key=lambda pair: -pair[1]["weight"]
+    ):
+        for scope in (GENERAL, name.partition(":")[2]):
+            text = origin.read_notes(scope).strip()
+            if text and (origin.name, scope) not in seen:
+                seen.add((origin.name, scope))
+                blocks.append(f"### From {origin.name} ({scope}), {source['weight']:.0%}\n{text}")
+    if not blocks:
+        return []
+    return [
+        "## Notes",
+        "Notes are rules in prose and were not merged. Where two contradict each other, the one "
+        "that comes first here wins, and you tell the user which note you set aside. Record a "
+        f'choice that should last: penlike note {store.name} "..." --source <who decided>',
+        "",
+        "\n\n".join(blocks),
+        "",
+    ]
+
+
+def _blend_use_lines(origins: Sequence[Mapping[str, Any]]) -> list[str]:
+    """On what basis a blend may be used: never more freely than its strictest source."""
+    if all(m.get("basis") == "self" and m.get("kind") == "person" for m in origins):
+        return [
+            "This is a blend of an author's own styles. What is written with it is theirs to "
+            "approve before it is sent."
+        ]
+    basis = _strictest(m.get("basis") for m in origins)
+    grounds = {m["name"]: m.get("basis") or "not recorded" for m in origins}
+    return [
+        _RESPONSIBLE_USE,
+        "Basis of each source: "
+        + ", ".join(f"{name}: {ground}" for name, ground in grounds.items())
+        + f". The blend is held to the strictest, {basis or 'not recorded'}"
+        + (f" ({BASES[basis]})" if basis else "")
+        + ". Do not present the result as the writing of any of its sources.",
+    ]
 
 
 def measure(text: str) -> dict:
@@ -1351,6 +1760,9 @@ def check(
     be acted on. ``ok`` is true when nothing differs by more than ``threshold`` of
     the author's own spread. Passing the check means the measurable surface
     matches; it does not mean the draft would pass for the author's.
+
+    Against a blend, the discrepancies are from the weighted averages, and the
+    function-word distance is given to each source on its own.
     """
     if not text or not text.strip():
         raise PenlikeError("there is no draft to check: the text is empty")
@@ -1364,6 +1776,8 @@ def check(
         data_dir=data_dir,
         files=files,
     )
+    if "sources" in chosen:
+        return _blend_check(text, chosen, threshold=threshold, data_dir=data_dir, files=files)
     store = _store(chosen["model"], data_dir=data_dir, files=files)
     _, norm = _built(store)
     profile = store.read_profile(chosen["register"]) or {}
@@ -1373,18 +1787,7 @@ def check(
     lines += [f"- {d['message']}" for d in found] or [
         "nothing measurable differs from the author's usual"
     ]
-    distance = result["function_word_distance"]
-    if distance:
-        own = distance["own"]
-        verdict = "within" if distance["within_own_range"] else "outside"
-        lines.append(
-            f"function-word distance {plain_number(distance['value'])}: {verdict} the range of the author's own "
-            f"texts (mean {plain_number(own['mean'])}, spread {plain_number(own['sd'])}, over {own['n']} texts)"
-        )
-    else:
-        lines.append(
-            "function-word distance: not measured (the draft or the register is too short for it)"
-        )
+    lines.append(_distance_line(result["function_word_distance"]))
     if result["provisional"]:
         lines.append("the register rests on little text, so these figures are rough")
     return {
@@ -1393,6 +1796,59 @@ def check(
         "model": store.name,
         "register": chosen["register"],
         **result,
+        "text": "\n".join(lines),
+    }
+
+
+def _distance_line(distance: Mapping[str, Any] | None, *, to: str = "") -> str:
+    """The function-word distance in words; ``to`` names the source of a blend."""
+    title = "function-word distance" + (f" to {to}" if to else "")
+    if not distance:
+        return f"{title}: not measured (the draft or the register is too short for it)"
+    own = distance["own"]
+    verdict = "within" if distance["within_own_range"] else "outside"
+    return (
+        f"{title} {plain_number(distance['value'])}: {verdict} the range of the author's own "
+        f"texts (mean {plain_number(own['mean'])}, spread {plain_number(own['sd'])}, over {own['n']} texts)"
+    )
+
+
+def _blend_check(
+    text: str, chosen: Mapping[str, Any], *, threshold: float, data_dir: Any, files: Any
+) -> dict:
+    blended, parts = _blend_profile(chosen, data_dir=data_dir, files=files)
+    measured = _measure(text)
+    result = compare(measured, blended, threshold=threshold)
+    # Each author's function words were scored against that author's own texts, so the
+    # distances have no common scale and are reported side by side, never averaged.
+    distances = {
+        name: compare(measured, profile, norm=_built(store)[1])["function_word_distance"]
+        for name, store, profile in parts
+    }
+    found, warnings = result["discrepancies"], conflict_lines(blended)
+    recipe = ", ".join(f"{s['weight']:.0%} {s['source']}" for s in blended["sources"])
+    lines = [f"checked against the blend {chosen['model']}: {recipe} ({chosen['how']})"]
+    lines += [f"- {d['message']}" for d in found] or ["nothing measurable differs from the blend"]
+    if warnings:
+        conflicts = blended["conflicts"]
+        labels = [c["label"] for c in [*conflicts["figures"], *conflicts["habits"]]]
+        lines.append(
+            "warning: the sources are too far apart to average on: "
+            + "; ".join(labels)
+            + ". There, follow the one source the brief led you to, and leave what is reported"
+        )
+    lines += [_distance_line(distance, to=name) for name, distance in distances.items()]
+    if result["provisional"]:
+        lines.append("a source rests on little text, so these figures are rough")
+    return {
+        "ok": not found,
+        "summary": f"{len(found)} discrepancies against the blend {chosen['model']}",
+        "model": chosen["model"],
+        "register": chosen["register"],
+        **result,
+        "function_word_distance_by_source": distances,
+        "sources": blended["sources"],
+        "warnings": warnings,
         "text": "\n".join(lines),
     }
 
@@ -1488,7 +1944,7 @@ def install_skills(*, target: str | None = None, write: bool = False) -> dict:
 
 #: The single list every surface is built from.
 TOOLS = [
-    models, new, use, show, remove,
+    models, new, blend, use, show, remove,
     sources, gather, docs, exclude, screen,
     build, registers, propose, register_add, register_edit, register_merge, assign,
     note, notes, guide, guide_add,

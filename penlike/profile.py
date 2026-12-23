@@ -5,9 +5,10 @@ person's email and their technical writing describes neither. Every figure keeps
 the number of texts it rests on, and a profile built on little text says so
 (``provisional``).
 
-Three operations:
+Four operations:
 
 - :func:`build_profile` aggregates the measurements of many texts;
+- :func:`blend_profiles` combines the profiles of several sources, by weight;
 - :func:`contrast` says what sets one profile apart from a reference;
 - :func:`compare` measures a draft against a profile and lists the discrepancies
   in words a writer can act on.
@@ -35,6 +36,7 @@ __all__ = [
     "LABELS",
     "NORM_FORMAT",
     "VECTOR_FEATURES",
+    "blend_profiles",
     "build_profile",
     "compare",
     "contrast",
@@ -42,6 +44,7 @@ __all__ = [
     "norm_is_current",
     "plain_number",
     "render_profile",
+    "show_by_source",
     "show_figure",
     "style_vector",
     "vector_distance",
@@ -318,6 +321,135 @@ def build_profile(
     return profile
 
 
+def _tolerance(stats: Mapping[str, float]) -> float:
+    """One spread of a figure, with a floor, so that a habit the author never varies
+    does not turn a rounding difference into an alarm."""
+    return max(stats["sd"], 0.1 * abs(stats["mean"]) + 0.05)
+
+
+def blend_profiles(
+    sources: Sequence[tuple[str, float, Mapping[str, Any]]],
+) -> dict[str, Any]:
+    """Combine several profiles by weight into one that :func:`compare` and
+    :func:`render_profile` take like any other.
+
+    ``sources`` holds ``(label, share, profile)``, the shares summing to one. Averages
+    and shares of texts are combined as weighted means, and each keeps the figures it
+    came from. The spread is the sources' own (pooled by weight), not the distance
+    between them, so a blend is checked as strictly as its sources are. Every ``n`` is
+    the smallest of the sources', so a figure is trusted only when it rests on enough
+    text in each.
+
+    What cannot be averaged is kept with its source's name: greetings, closing formulas
+    and recurring word sequences. ``conflicts`` lists where the average describes
+    nobody: a ``figure`` outside the usual range (one spread) of every source, and a
+    ``habit`` that one source almost always has and another almost never. What only makes
+    sense against one author's own texts (the function-word distance, the contrast with
+    their other registers) is left out, and so are signatures: a blend is nobody's name.
+
+    >>> def of(mean):
+    ...     stats = {"mean": mean, "sd": 1.0, "median": mean, "n": 20}
+    ...     return {"n_docs": 20, "n_words": 3000, "scalars": {"sentence_len_mean": stats}}
+    >>> near = blend_profiles([("ada", 0.75, of(10.0)), ("grace", 0.25, of(12.0))])
+    >>> near["scalars"]["sentence_len_mean"]["mean"], near["conflicts"]["figures"]
+    (10.5, [])
+    >>> far = blend_profiles([("ada", 0.5, of(8.0)), ("grace", 0.5, of(24.0))])
+    >>> [c["feature"] for c in far["conflicts"]["figures"]]
+    ['sentence_len_mean']
+    """
+
+    def mean_of(pairs: Sequence[tuple[float, float]]) -> float:
+        return round(sum(w * v for w, v in pairs) / sum(w for w, _ in pairs), 4)
+
+    scalars: dict[str, dict[str, Any]] = {}
+    figures = []
+    for name in SCALAR_FEATURES:
+        having = [
+            (label, w, p["scalars"][name])
+            for label, w, p in sources
+            if name in p.get("scalars", {})
+        ]
+        if not having:
+            continue
+        combined = {
+            "mean": mean_of([(w, stats["mean"]) for _, w, stats in having]),
+            "sd": round(
+                math.sqrt(
+                    sum(w * st["sd"] ** 2 for _, w, st in having) / sum(w for _, w, _ in having)
+                ),
+                4,
+            ),
+            "median": mean_of([(w, stats["median"]) for _, w, stats in having]),
+            "n": min(stats["n"] for *_, stats in having),
+            "by_source": {label: stats["mean"] for label, _, stats in having},
+        }
+        scalars[name] = combined
+        if (
+            len(having) > 1
+            and combined["n"] >= _MIN_DOCS_FOR_SPREAD
+            and all(abs(combined["mean"] - st["mean"]) >= _tolerance(st) for *_, st in having)
+        ):
+            figures.append(
+                {
+                    "feature": name,
+                    "label": LABELS[name],
+                    "blend": combined["mean"],
+                    "by_source": combined["by_source"],
+                }
+            )
+
+    n_docs = min(p.get("n_docs", 0) for *_, p in sources)
+    presence, presence_by_source, habits = {}, {}, []
+    for name in PRESENCE_FEATURES:
+        shares = {label: p["presence"][name] for label, _, p in sources if p.get("presence")}
+        if not shares:
+            continue
+        presence[name] = mean_of([(w, shares[label]) for label, w, _ in sources if label in shares])
+        presence_by_source[name] = shares
+        if (
+            n_docs >= _MIN_DOCS_FOR_HABIT
+            and max(shares.values()) >= _USUAL_SHARE
+            and min(shares.values()) <= _RARE_SHARE
+        ):
+            habits.append({"feature": name, "label": LABELS[name], "by_source": shares})
+
+    def forms(key: str) -> tuple[list[list[Any]], dict[str, list[str]]]:
+        """Every source's forms, those most used in the blend first, and whose they are."""
+        count: Counter[str] = Counter()
+        rank: Counter[str] = Counter()
+        whose: dict[str, list[str]] = {}
+        for label, weight, profile in sources:
+            for form, seen in profile.get(key) or []:
+                count[form] += seen
+                rank[form] += weight * seen / max(profile.get("n_docs", 0), 1)
+                whose.setdefault(form, []).append(label)
+        ordered = sorted(count, key=lambda form: (-rank[form], form))
+        return [[form, count[form]] for form in ordered], whose
+
+    kept = {key: forms(key) for key in ("greetings", "signoffs", "phrases")}
+    return {
+        "sources": [
+            {
+                "source": label,
+                "weight": round(weight, 4),
+                "n_docs": p.get("n_docs", 0),
+                "n_words": p.get("n_words", 0),
+                "provisional": bool(p.get("provisional")),
+            }
+            for label, weight, p in sources
+        ],
+        "n_docs": n_docs,
+        "n_words": min(p.get("n_words", 0) for *_, p in sources),
+        "provisional": any(p.get("provisional") for *_, p in sources),
+        "scalars": scalars,
+        "presence": presence,
+        "presence_by_source": presence_by_source,
+        **{key: found for key, (found, _) in kept.items()},
+        "whose": {key: whose for key, (_, whose) in kept.items()},
+        "conflicts": {"figures": figures, "habits": habits},
+    }
+
+
 def _recurrent(doc_counts: Counter[str], *, min_docs: int, limit: int) -> list[list[Any]]:
     """Word sequences found in several texts, longest first, without their own fragments."""
     kept: list[tuple[str, int]] = []
@@ -451,8 +583,23 @@ def show_figure(name: str, value: float) -> str:
 _show = show_figure
 
 
-def _describe(name: str, value: float, stats: Mapping[str, float]) -> str:
+def show_by_source(name: str, values: Mapping[str, float]) -> str:
+    """One figure of each source of a blend, in the order the sources were given.
+
+    >>> show_by_source("has_list", {"ada": 0.0, "grace": 0.5})
+    'ada 0%, grace 50%'
+    """
+    return ", ".join(f"{label} {_show(name, value)}" for label, value in values.items())
+
+
+def _describe(name: str, value: float, stats: Mapping[str, Any]) -> str:
     direction = "higher" if value > stats["mean"] else "lower"
+    if stats.get("by_source"):
+        return (
+            f"{LABELS[name]}: {_show(name, value)} in the draft, {direction} than the blend's "
+            f"{_show(name, stats['mean'])} (spread {_show(name, stats['sd'])}; "
+            f"{show_by_source(name, stats['by_source'])})"
+        )
     return (
         f"{LABELS[name]}: {_show(name, value)} in the draft, {direction} than the author's "
         f"usual {_show(name, stats['mean'])} (spread {_show(name, stats['sd'])}, "
@@ -487,10 +634,7 @@ def compare(
             continue
         if name.endswith(("_per_100w", "_share")) and n_words < min_words_for_rates:
             continue
-        # A floor on the spread, so that a habit the author never varies does not
-        # turn a rounding difference into an alarm.
-        floor = 0.1 * abs(stats["mean"]) + 0.05
-        z = (value - stats["mean"]) / max(stats["sd"], floor)
+        z = (value - stats["mean"]) / _tolerance(stats)
         if abs(z) >= threshold:
             discrepancies.append(
                 {
@@ -503,16 +647,18 @@ def compare(
                 }
             )
     n_docs = profile.get("n_docs", 0)
+    blended = "sources" in profile
     if n_docs >= _MIN_DOCS_FOR_HABIT:
         for name, share in profile.get("presence", {}).items():
             shown = bool(measured["presence"].get(name))
+            usual = f"the author {'does' if shown else 'has'} in {share:.0%} of {n_docs} texts"
+            if blended:
+                each = show_by_source(name, profile["presence_by_source"][name])
+                usual = f"share of the sources' texts with it: {each}"
             if shown and share <= _RARE_SHARE:
-                message = f"the draft uses {LABELS[name]}; the author does in {share:.0%} of {n_docs} texts"
+                message = f"the draft uses {LABELS[name]}; {usual}"
             elif not shown and share >= _USUAL_SHARE:
-                thing = LABELS[name].removeprefix("a ")
-                message = (
-                    f"the draft has no {thing}; the author has in {share:.0%} of {n_docs} texts"
-                )
+                message = f"the draft has no {LABELS[name].removeprefix('a ')}; {usual}"
             else:
                 continue
             discrepancies.append(
@@ -533,7 +679,9 @@ def compare(
                     "kind": "form",
                     "draft": form,
                     "usual": known[:3],
-                    "message": f"the {label} {form!r} is not one the author uses; theirs: "
+                    "message": f"the {label} {form!r} is not one "
+                    + ("any source of the blend uses" if blended else "the author uses")
+                    + "; theirs: "
                     + ", ".join(repr(f) for f in known[:3]),
                 }
             )
@@ -571,11 +719,21 @@ def render_profile(
     lines = []
     n_docs, n_words = profile.get("n_docs", 0), profile.get("n_words", 0)
     basis = f"Measured on {n_docs} texts, {n_words} words."
-    if profile.get("provisional"):
+    if profile.get("sources"):
+        basis = "Weighted averages of: " + "; ".join(
+            f"{s['source']}, {s['weight']:.0%} ({s['n_docs']} texts, {s['n_words']} words"
+            + (", provisional: rough figures)" if s["provisional"] else ")")
+            for s in profile["sources"]
+        )
+    elif profile.get("provisional"):
         basis += (
             f" Provisional: under {PROVISIONAL_BELOW_WORDS} words, so treat the figures as rough."
         )
     lines.append(basis)
+
+    def seen(key: str, form: str, count: int) -> str:
+        whose = profile.get("whose", {}).get(key, {}).get(form)
+        return f"- {form!r}: {count}" + (f" ({', '.join(whose)})" if whose else "")
 
     scalars = profile.get("scalars", {})
 
@@ -625,10 +783,11 @@ def render_profile(
         forms = profile.get(key) or []
         if forms:
             lines += ["", f"{title} (times seen):"]
-            lines += [f"- {form!r}: {count}" for form, count in forms[:6]]
+            lines += [seen(key, form, count) for form, count in forms[:6]]
     if profile.get("phrases"):
-        lines += ["", "Word sequences the author returns to (texts containing them):"]
-        lines += [f"- {gram!r}: {count}" for gram, count in profile["phrases"][:15]]
+        whom = "each source" if profile.get("sources") else "the author"
+        lines += ["", f"Word sequences {whom} returns to (texts containing them):"]
+        lines += [seen("phrases", gram, count) for gram, count in profile["phrases"][:15]]
 
     if differences and any(differences.values()):
         lines += ["", "What sets this register apart from the reference:"]

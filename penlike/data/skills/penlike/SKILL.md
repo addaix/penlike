@@ -1,6 +1,6 @@
 ---
 name: penlike
-description: Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to "write like me", "write this in my voice", "make this sound like me", "rewrite this the way I write", "write like <author>", "write this in <style> style", "in my technical-writing register", "translate this into my style", or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user's own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
+description: Write or rewrite text so that it reads as a given author, group or corpus writes, using a penlike style model. Use when asked to "write like me", "write this in my voice", "make this sound like me", "rewrite this the way I write", "write like <author>", "write this in <style> style", "in my technical-writing register", "half me, half <author>", "translate this into my style", or when a draft should match a house style or a corpus. Picks the right register for the situation (who it is for, which channel, reply or not), gets the measured profile, notes and examples with penlike brief, drafts, then checks the draft with penlike check and revises. The default model is the user's own. For building or changing a model use penlike-model; for choosing and reading sources use penlike-source.
 license: MIT
 metadata:
   audience: users
@@ -54,6 +54,18 @@ The first line of the brief says which register was chosen and **how**:
 | `fallback` | nothing was known; the largest register | ask which register fits, listing the alternatives |
 
 Do not write from a `fallback` brief without telling the user that the register was a guess.
+
+### When the model is a blend
+
+`penlike models` marks a blend and lists its sources. Use it like any model; three things differ in its brief:
+
+- **Figures** are weighted averages. The section "Where the sources are too far apart to average" lists the ones that describe nobody: follow one source's figure there, the heaviest unless the user says otherwise, and leave what `check` then reports about it.
+- **Notes** come from each source, unmerged. Read them against each other. When two contradict, the one that comes first in the brief wins.
+- **Examples** name their author. Take from each what its source is there for, and never carry a sentence from one into the text.
+
+`--style` may name one register per source: `--style me:email.one+house-style:document`. Copy it from the brief's last section for the check. When you hand over, say that the text is in a blend, of which models and in what parts, and which conflicts you settled.
+
+For a mix the user wants once or for good, make the blend with the `penlike-model` skill.
 
 ## Step 3: settle the content, then the style
 
