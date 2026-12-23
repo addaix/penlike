@@ -279,22 +279,37 @@ def remove(
     data_dir: str | None = None,
     files: MutableMapping | None = None,
 ) -> dict:
-    """Delete a model and everything in it. Without ``yes`` it only says what would go."""
-    store = ModelStore(model, data_dir=data_dir, files=files).require()
-    keys = list(store.keys())
+    """Delete a model and everything in it. Without ``yes`` it only says what would go.
+
+    The batch files made from its texts (see ``batches``) go too. A removal that was
+    stopped halfway can be repeated. Any other file in its work folder is listed under
+    ``left`` and never deleted. Hidden files, such as an editor's backups, are neither
+    deleted nor listed.
+    """
+    store = ModelStore(model, data_dir=data_dir, files=files)
+    batch_files, left = store.work_keys()
+    keys = [*store.keys(), *batch_files]
+    if not keys and not left:
+        store.require()
+    if files is None:
+        left = [str(_data_dir(data_dir) / key) for key in left]
+    note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
     if not yes:
+        summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
         return {
             "ok": True,
             "dry_run": True,
-            "summary": f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it",
+            "summary": summary,
             "files": keys,
+            "left": left,
+            "text": "\n".join([summary, *keys]),
         }
-    store.delete()
     current = settings(data_dir=data_dir, files=files)
     if current.get("default_model") == model:
         current.pop("default_model")
         write_settings(current, data_dir=data_dir, files=files)
-    return {"ok": True, "summary": f"deleted {model!r} ({len(keys)} files)"}
+    store.delete()
+    return {"ok": True, "summary": f"deleted {model!r} ({len(keys)} files){note}", "left": left}
 
 
 # -- sources -------------------------------------------------------------------------
@@ -1404,7 +1419,7 @@ def batches(
     if not members:
         raise PenlikeError("no texts to batch; build the model, or check the register name")
     members.sort(key=lambda d: (d.get("register") or "", d.get("date") or ""))
-    prefix = f"work/{store.name}/"
+    prefix = store.work_prefix
     own = re.compile(  # this run's own batch files, directly in the folder: nothing else
         rf"^{re.escape(prefix)}{re.escape(register) if register else '[^/]+'}-batch-\d{{3,}}\.md$"
     )
@@ -1420,9 +1435,8 @@ def batches(
             f"readers: {len(d.get('to', []))}\n\n{d['text']}\n"
             for d in chunk
         ]
-        store.files[key] = f"# {store.name}, batch {index // size + 1}\n\n" + "\n---\n\n".join(
-            blocks
-        )
+        title = store.batch_title(index // size + 1)
+        store.files[key] = f"{title}\n\n" + "\n---\n\n".join(blocks)
         written.append(key)
     root = _data_dir(data_dir) if files is None else None
     paths = [str(root / key) if root else key for key in written]
