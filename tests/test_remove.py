@@ -68,10 +68,10 @@ def test_other_files_of_the_work_folder_are_listed_and_stay(data_dir):
 
     planned = penlike.remove("quinn", data_dir=str(data_dir))
     assert set(planned["left"]) == {str(data_dir / key) for key in mine}
-    assert all(key in planned["summary"] for key in mine)
+    assert all(path in planned["summary"] for path in planned["left"])
     done = penlike.remove("quinn", yes=True, data_dir=str(data_dir))
     assert set(done["left"]) == {str(data_dir / key) for key in mine}
-    assert all(key in done["summary"] for key in mine)
+    assert all(path in done["summary"] for path in done["left"])
     assert _of("quinn", _files(data_dir)) == set(mine)
     assert all((data_dir / k).read_text("utf-8") == text for k, text in mine.items())
 
