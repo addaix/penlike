@@ -226,6 +226,31 @@ def test_a_register_an_earlier_version_left_within_itself_can_be_merged_into(mod
     assert found["github.post"]["parent"] is None and "github.reply" not in found
 
 
+# What each of three registers is within, as an earlier version may have left it: the first is
+# merged into the second.
+@pytest.mark.parametrize(
+    "parents",
+    [
+        (1, 0, None), (0, 0, None), (None, 1, None), (1, 1, None), (None, 2, 1),
+        (None, 2, 0), (None, 2, 2), (1, 2, 0), (2, 0, 1),
+    ],
+)  # fmt: skip
+def test_no_merge_leaves_a_register_within_itself(model, parents):
+    names = ["email.one", "github.reply", "github.post"]
+    penlike.build("quinn", files=model)
+    store = penlike.ModelStore("quinn", files=model)
+    records = store.read_registers()
+    for name, parent in zip(names, parents):
+        records[name]["parent"] = None if parent is None else names[parent]
+    store.write_registers(records)
+    penlike.register_merge("quinn", names[0], names[1], files=model)
+    found = penlike.registers("quinn", files=model)["registers"]
+    above, steps = found[names[1]]["parent"], 0
+    while above and steps < 9:
+        assert above != names[1] and above in found
+        above, steps = found[above]["parent"], steps + 1
+
+
 def test_merging_with_every_text_left_out_changes_nothing(model):
     penlike.build("quinn", files=model)
     store = penlike.ModelStore("quinn", files=model)

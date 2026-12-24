@@ -1287,18 +1287,25 @@ def register_merge(
         if doc.get("register") == register:
             doc.update(register=into, pinned=True)
             moved += 1
-    above, seen = records[into].get("parent"), {into}
-    while above and above != register and above not in seen:
-        seen.add(above)
-        above = (records.get(above) or {}).get("parent")
-    if above == register:  # merged into a part of itself, however deep: the part takes its place
+
+    def above_of(rid: str) -> list[str]:
+        """The registers *rid* is within, the nearest first, up to one met before."""
+        above, parent = [], records[rid].get("parent")
+        while parent in records:
+            above.append(parent)
+            if parent == rid or above.count(parent) > 1:
+                break
+            parent = records[parent].get("parent")
+        return above
+
+    if register in above_of(into):  # merged into a part of itself: the part takes its place
         records[into]["parent"] = records[register].get("parent")
-    elif above:  # an earlier version could leave a register within itself
-        records[into]["parent"] = None
     del records[register]
     for record in records.values():
         if record.get("parent") == register:
             record["parent"] = into
+    if into in above_of(into):  # an earlier version could leave a register within itself
+        records[into]["parent"] = None
     meta = store.read_model()
     merged = {
         old: into if new == register else new for old, new in (meta.get("merged") or {}).items()
