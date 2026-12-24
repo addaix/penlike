@@ -78,7 +78,11 @@ _HISTORY_FILENAME = "history.jsonl"
 _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # A dispatch brief opens by naming the agent's role ("You are a reviewer", "You are
 # repo-sweep (opus, high)") and runs long; "You are right, ..." is the author typing.
-_HISTORY_BRIEF_START = re.compile(r"\AYou are (?:an? |the |[\w.-]+ \()")
+# So is "You are the one who ..." or "You are a bit ...".
+_HISTORY_BRIEF_START = re.compile(
+    r"\AYou are (?!the (?:one|only|best|first|last|same)\b|an? (?:bit|little|lot|tad|few)\b)"
+    r"(?:an? |the |[\w.-]+ \()"
+)
 _HISTORY_BRIEF_MIN_WORDS = 30
 # Records of a session log that are of type "user" and that no one typed.
 _SESSION_MACHINE_FLAGS = ("isMeta", "isSidechain", "isCompactSummary")
@@ -610,21 +614,33 @@ def mbox(*refs: str, me: Iterable[str] = (), **_: Any) -> Iterator[dict[str, Any
             box.close()
 
 
+def _message_key(message: Any) -> Any:
+    """What tells a message from the others: its id, or what it says when it has none."""
+    return message.id or (message.sent_at, message.author.native_id, message.text)
+
+
 def _newest_first(read: Callable[..., list], ref: str, *, limit: int | None, **options) -> Iterator:
     """The messages of a conversation, the newest first, a longer stretch at a time.
 
     A channel gives its most recent messages up to a number. How many of them are kept
     (by author, by date, as new) is for the caller to say, so when it comes back for more,
-    twice as many are read, until the conversation has no more.
+    twice as many are read, until the conversation has no more. When a longer read fails
+    (a rate limit), what was read before stands, and a warning says so.
     """
     if not limit:
         yield from read(ref, limit=None, **options)
         return
     seen: set[Any] = set()
     while True:
-        batch = read(ref, limit=limit, **options)
-        fresh = [m for m in reversed(batch) if m.id not in seen]
-        seen.update(m.id for m in fresh)
+        try:
+            batch = read(ref, limit=limit, **options)
+        except Exception as error:
+            if not seen:
+                raise
+            warnings.warn(f"{ref}: stopped at {len(seen)} messages ({error})", stacklevel=2)
+            return
+        fresh = [m for m in reversed(batch) if _message_key(m) not in seen]
+        seen.update(map(_message_key, fresh))
         yield from fresh
         if len(batch) < limit or not fresh:
             return
@@ -644,6 +660,8 @@ def correspond(
     Each reference is a correspond conversation reference, for example
     ``github:owner/repo#12`` or ``email:``. Any channel registered with correspond
     works, including one you add yourself. Needs ``pip install 'penlike[correspond]'``.
+    ``limit`` is how many messages are read at first: whoever iterates further is given
+    older ones, so stop at the number you want, as ``gather`` does.
 
     A message is the author's when the channel says so, or when its sender is one of
     ``me``: a channel read through a bot's account knows only the bot as itself.
@@ -841,9 +859,11 @@ def claude_sessions(
 
     What a machine wrote is left out: the summary that a long session goes on from, and
     (``drop_briefs``, ``brief_markers``, as for ``history``) briefs from another agent.
+    A warning says how many briefs were left out, since a long prompt may look like one.
     """
-    markers = tuple(m.lower() for m in brief_markers)
+    markers = _markers(brief_markers)
     roots = refs or (_DEFAULT_SESSIONS_DIR,)
+    briefs = 0
     for path in _paths(roots, (".jsonl",)):
         with path.open(encoding="utf-8", errors="replace") as lines:
             for line in lines:
@@ -869,6 +889,7 @@ def claude_sessions(
                 if content.lstrip().startswith(_SESSION_SUMMARY_START):
                     continue
                 if drop_briefs and _is_brief(content.strip(), markers):
+                    briefs += 1
                     continue
                 yield {
                     "text": content,
@@ -879,6 +900,12 @@ def claude_sessions(
                     "is_self": True,
                     "ref": str(path),
                 }
+    if briefs:
+        warnings.warn(
+            f"left out {briefs} prompt(s) that look like briefs from another agent; "
+            "to keep them: --option drop_briefs=false",
+            stacklevel=2,
+        )
 
 
 def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:
@@ -890,6 +917,11 @@ def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:
         if parent:
             return parent
     return path.stem
+
+
+def _markers(given: str | Iterable[str]) -> tuple[str, ...]:
+    """The markers in lower case; one string is one marker, not its letters."""
+    return tuple(m.lower() for m in ([given] if isinstance(given, str) else given) if m)
 
 
 def _is_brief(text: str, markers: tuple[str, ...]) -> bool:
@@ -926,7 +958,7 @@ def history(
     installed, the first prompt read that looks like it holds a credential raises
     a warning; the texts are kept, so screen the corpus before building a model.
     """
-    markers = tuple(m.lower() for m in brief_markers)
+    markers = _markers(brief_markers)
     try:
         from config2py import has_secret
     except ImportError:

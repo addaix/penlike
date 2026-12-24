@@ -166,7 +166,8 @@ def test_a_refused_deletion_says_which_files_remain():
     with pytest.raises(PenlikeError, match="Permission denied") as caught:
         penlike.remove("quinn", yes=True, files=files)
     assert note in str(caught.value) and "penlike remove quinn --yes" in str(caught.value)
-    assert _of("quinn", files) == {note}  # the others are gone
+    assert _of("quinn", files) == {note, "models/quinn/model.json"}  # the others are gone
+    assert [m["name"] for m in penlike.models(files=files)["models"]] == ["quinn"]
     files.refused = ()
     penlike.remove("quinn", yes=True, files=files)
     assert not _of("quinn", files)
@@ -187,6 +188,11 @@ def test_a_folder_that_cannot_be_read_is_listed(data_dir, monkeypatch, place):
     monkeypatch.setattr(os, "scandir", refusing)
     planned = penlike.remove("quinn", data_dir=str(data_dir))
     assert f"{closed}{os.sep}" in planned["left"] and str(closed) in planned["summary"]
+    if place.startswith("models"):  # the model's own texts would stay behind unseen
+        before = set(data_dir.rglob("*"))
+        with pytest.raises(PenlikeError, match="Nothing was deleted"):
+            penlike.remove("quinn", yes=True, data_dir=str(data_dir))
+        assert set(data_dir.rglob("*")) == before
 
 
 def test_a_folder_the_user_may_not_open_is_listed_and_the_rest_goes(data_dir):

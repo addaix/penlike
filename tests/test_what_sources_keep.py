@@ -35,9 +35,26 @@ def test_sessions_leave_out_what_a_machine_wrote(tmp_path):
         ["not a record"],
     )
     typed = ["please rename the loader module", "You are right, the loader should stay where it is"]
-    assert [d["text"] for d in sourcers.claude_sessions(path)] == typed
+    with pytest.warns(UserWarning, match=r"left out 2 prompt\(s\)"):
+        assert [d["text"] for d in sourcers.claude_sessions(path)] == typed
     assert len(list(sourcers.claude_sessions(path, drop_briefs=False))) == 4
-    assert len(list(sourcers.claude_sessions(path, brief_markers=()))) == 3
+    with pytest.warns(UserWarning, match=r"left out 1 "):
+        assert len(list(sourcers.claude_sessions(path, brief_markers=()))) == 3
+    with pytest.warns(UserWarning, match=r"left out 2 "):  # one string is one marker
+        assert len(list(sourcers.claude_sessions(path, brief_markers="at most five"))) == 2
+
+
+@pytest.mark.parametrize("opening", ["You are the one who renamed it,", "You are a bit fast here,"])
+def test_a_long_prompt_of_the_authors_own_is_kept(tmp_path, recwarn, opening):
+    text = opening + " so please look again at the loader" * 6
+    path = _session(tmp_path, _typed(text), _typed("a side note", isSidechain=True))
+    assert [d["text"] for d in sourcers.claude_sessions(path)] == [text] and not recwarn
+
+
+@pytest.mark.parametrize("flag", ["isMeta", "isSidechain"])
+def test_records_no_one_typed_are_left_out(tmp_path, flag):
+    path = _session(tmp_path, _typed("rename the loader"), _typed("other words", **{flag: True}))
+    assert len(list(sourcers.claude_sessions(path))) == 1
 
 
 # -- correspond ----------------------------------------------------------------------
@@ -114,6 +131,47 @@ def test_reading_ends_with_the_conversation(channel):
     channel.asked.clear()
     assert _gather(files, limit=10)["added"] == 0
     assert channel.asked == [10, 20, 40, 80]
+
+
+def test_a_longer_read_that_fails_keeps_what_was_read(channel, monkeypatch):
+    import correspond
+
+    whole = correspond.read
+
+    def limited(ref, *, limit=None, **options):
+        if limit and limit > 10:
+            raise RuntimeError("rate limit")
+        return whole(ref, limit=limit, **options)
+
+    monkeypatch.setattr(correspond, "read", limited)
+    files = {}
+    penlike.new("quinn", me=["quinn"], files=files)
+    result = _gather(files, limit=10)
+    assert result["added"] == 5
+    assert result["warnings"] == ["chat:harbour: stopped at 10 messages (rate limit)"]
+    monkeypatch.setattr(correspond, "read", lambda *a, **k: limited(*a, **{**k, "limit": 99}))
+    with pytest.raises(Exception, match="rate limit"):  # nothing was read at all
+        _gather(files, limit=10)
+
+
+def test_messages_without_an_id_are_not_taken_for_one_another(channel):
+    for message in channel.messages:
+        message.id = ""
+    files = {}
+    penlike.new("quinn", me=["quinn"], files=files)
+    assert _gather(files, limit=15)["added"] == 15
+
+
+def test_the_newest_come_first_and_the_window_is_passed_on(monkeypatch):
+    calls = []
+
+    def read(ref, *, limit, since):
+        calls.append((limit, since))
+        return [_message(n, "quinn") for n in range(8)][-limit:]
+
+    found = sourcers._newest_first(read, "chat:harbour", limit=3, since="2020-01-01")
+    assert [m.id for m in found] == [f"m{n}" for n in (7, 6, 5, 4, 3, 2, 1, 0)]
+    assert calls == [(3, "2020-01-01"), (6, "2020-01-01"), (12, "2020-01-01")]
 
 
 def test_github_goes_on_to_texts_the_model_does_not_have():

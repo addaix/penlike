@@ -293,12 +293,16 @@ class ModelStore:
         """Delete every file of the model, its batch files included, and return how many.
 
         Other files in its work folder stay: see :meth:`work_keys`. When a deletion is
-        refused the others are still made, and :class:`RemovalStopped` says what is left.
+        refused the others are still made, and :class:`RemovalStopped` says what is left;
+        ``model.json`` goes last and then stays, so that the model is still listed.
         """
         batch_files, _ = self.work_keys()
-        keys = [*self.keys(), *batch_files]
+        last = self._key("model.json")
+        keys = sorted([*self.keys(), *batch_files], key=lambda key: key == last)
         refused: dict[str, Exception] = {}
         for key in keys:
+            if key == last and refused:
+                break
             try:
                 del self.files[key]
             except (OSError, KeyError) as error:  # dol raises KeyError for a refused deletion
@@ -308,7 +312,7 @@ class ModelStore:
             cause = first.__cause__ or first.__context__ or first
             raise RemovalStopped(
                 f"{len(refused)} of the {len(keys)} files of {self.name!r} could not be deleted "
-                f"({cause}): {', '.join(refused)}. The rest is gone. When the files can be "
-                f"deleted, repeat: penlike remove {self.name} --yes"
+                f"({cause}): {', '.join(refused)}. Its other texts are gone, and the model stays "
+                f"listed. When the files can be deleted, repeat: penlike remove {self.name} --yes"
             ) from first
         return len(keys)

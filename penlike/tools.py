@@ -487,18 +487,21 @@ def remove(
 
     The batch files made from its texts (see ``batches``) go too. A removal that was
     stopped halfway can be repeated. Any other file in its work folder is listed under
-    ``left`` and never deleted, and so is a folder that cannot be read. Hidden files, such as an editor's backups, are neither
-    deleted nor listed. The blends made from the model are listed under ``used_by``: they
+    ``left`` and never deleted, and so is a folder that cannot be read; when that folder is
+    one of the model's own, nothing is deleted and an error says so. Hidden files, such as
+    an editor's backups, are neither deleted nor listed. The blends made from the model are listed under ``used_by``: they
     stay, and cannot be used without it. A model that cannot be read is listed under
     ``unread``, since it may be one of them.
     """
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
     keys = [*store.keys(), *batch_files]
+    own = []
     if files is None:
         root = _data_dir(data_dir)
         closed = unreadable_folders(root, store.prefix, store.work_prefix)
         left = [str(root / key) for key in left] + [f"{root / key}{os.sep}" for key in closed]
+        own = [f"{root / key}{os.sep}" for key in closed if key.startswith(store.prefix)]
     if not keys and not left:
         store.require()
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
@@ -507,6 +510,11 @@ def remove(
         note += f"; blends that cannot be used without it: {', '.join(used_by)}"
     if unread:
         note += f"; could not read, so not checked for blends of it: {', '.join(unread)}"
+    if own:
+        blocked = f"cannot delete {model!r} while these folders cannot be read: {', '.join(own)}"
+        if yes:
+            raise PenlikeError(f"{blocked}. Nothing was deleted")
+        note += f"; {blocked}"
     if not yes:
         summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
         return {
