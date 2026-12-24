@@ -648,7 +648,7 @@ def correspond(
     A message is the author's when the channel says so, or when its sender is one of
     ``me``: a channel read through a bot's account knows only the bot as itself.
     """
-    mine = {str(m).lower() for m in me}
+    mine = {str(m).lower().removeprefix("@") for m in me}
     try:
         import correspond as _correspond
     except ImportError:
