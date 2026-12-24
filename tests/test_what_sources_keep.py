@@ -44,6 +44,19 @@ def test_sessions_leave_out_what_a_machine_wrote(tmp_path):
         assert len(list(sourcers.claude_sessions(path, brief_markers="at most five"))) == 2
 
 
+def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
+    openings = [
+        "You are the only agent on",
+        "You are the one agent allowed in",
+        "You are the last reviewer of",
+    ]
+    path = _session(
+        tmp_path, *[_typed(o + " this repository" + " and so on" * 12) for o in openings]
+    )
+    with pytest.warns(UserWarning, match=r"left out 3 "):
+        assert not list(sourcers.claude_sessions(path))
+
+
 @pytest.mark.parametrize("opening", ["You are the one who renamed it,", "You are a bit fast here,"])
 def test_a_long_prompt_of_the_authors_own_is_kept(tmp_path, recwarn, opening):
     text = opening + " so please look again at the loader" * 6

@@ -189,10 +189,27 @@ def test_a_folder_that_cannot_be_read_is_listed(data_dir, monkeypatch, place):
     planned = penlike.remove("quinn", data_dir=str(data_dir))
     assert f"{closed}{os.sep}" in planned["left"] and str(closed) in planned["summary"]
     if place.startswith("models"):  # the model's own texts would stay behind unseen
+        assert "--yes" not in planned["summary"]
         before = set(data_dir.rglob("*"))
         with pytest.raises(PenlikeError, match="Nothing was deleted"):
             penlike.remove("quinn", yes=True, data_dir=str(data_dir))
         assert set(data_dir.rglob("*")) == before
+
+
+def test_a_hidden_folder_that_cannot_be_read_does_not_stop_a_removal(data_dir, monkeypatch):
+    closed = data_dir / "models" / "quinn" / ".snapshots"
+    closed.mkdir(parents=True)
+    walk = os.walk
+
+    def refusing(top, onerror=None, **options):
+        if (data_dir / "models" / "quinn").is_relative_to(top) and onerror:
+            onerror(PermissionError(13, "Permission denied", str(closed)))
+        return walk(top, onerror=onerror, **options)
+
+    monkeypatch.setattr(os, "walk", refusing)
+    done = penlike.remove("quinn", yes=True, data_dir=str(data_dir))
+    assert done["left"] == [f"{closed}{os.sep}"]
+    assert not _of("quinn", _files(data_dir))
 
 
 def test_a_folder_the_user_may_not_open_is_listed_and_the_rest_goes(data_dir):

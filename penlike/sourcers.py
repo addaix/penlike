@@ -80,7 +80,7 @@ _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # repo-sweep (opus, high)") and runs long; "You are right, ..." is the author typing.
 # So is "You are the one who ..." or "You are a bit ...".
 _HISTORY_BRIEF_START = re.compile(
-    r"\AYou are (?!the (?:one|only|best|first|last|same)\b|an? (?:bit|little|lot|tad|few)\b)"
+    r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the best[!.,]|an? (?:bit|little|lot|tad)\b)"
     r"(?:an? |the |[\w.-]+ \()"
 )
 _HISTORY_BRIEF_MIN_WORDS = 30

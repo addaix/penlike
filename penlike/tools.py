@@ -501,7 +501,8 @@ def remove(
         root = _data_dir(data_dir)
         closed = unreadable_folders(root, store.prefix, store.work_prefix)
         left = [str(root / key) for key in left] + [f"{root / key}{os.sep}" for key in closed]
-        own = [f"{root / key}{os.sep}" for key in closed if key.startswith(store.prefix)]
+        own = [f"{root / key}{os.sep}" for key in closed
+               if key.startswith(store.prefix) and "/." not in key]  # fmt: skip
     if not keys and not left:
         store.require()
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
@@ -510,13 +511,15 @@ def remove(
         note += f"; blends that cannot be used without it: {', '.join(used_by)}"
     if unread:
         note += f"; could not read, so not checked for blends of it: {', '.join(unread)}"
-    if own:
-        blocked = f"cannot delete {model!r} while these folders cannot be read: {', '.join(own)}"
-        if yes:
-            raise PenlikeError(f"{blocked}. Nothing was deleted")
-        note += f"; {blocked}"
+    blocked = own and (
+        f"cannot delete {model!r} while these folders cannot be read (make them readable, or "
+        f"delete them by hand): {', '.join(own)}"
+    )
+    if blocked and yes:
+        raise PenlikeError(f"{blocked}. Nothing was deleted")
     if not yes:
-        summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
+        then = blocked or "repeat with --yes to do it"
+        summary = f"would delete {len(keys)} files of {model!r}; {then}{note}"
         return {
             "ok": True,
             "dry_run": True,

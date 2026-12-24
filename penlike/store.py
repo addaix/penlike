@@ -310,9 +310,10 @@ class ModelStore:
         if refused:
             first = next(iter(refused.values()))
             cause = first.__cause__ or first.__context__ or first
+            listed = ", and the model stays listed" if last in keys else ""
             raise RemovalStopped(
                 f"{len(refused)} of the {len(keys)} files of {self.name!r} could not be deleted "
-                f"({cause}): {', '.join(refused)}. Its other texts are gone, and the model stays "
-                f"listed. When the files can be deleted, repeat: penlike remove {self.name} --yes"
+                f"({cause}): {', '.join(refused)}. Its other texts are gone{listed}. "
+                f"When the files can be deleted, repeat: penlike remove {self.name} --yes"
             ) from first
         return len(keys)
