@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-24 13:51 UTC** from commit 21134d3 on branch main, for **penlike 0.0.15** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:55 UTC** from commit b8c0155 on branch main, for **penlike 0.0.16** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.16) is ahead of the latest release on PyPI (0.0.15): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271 |
+| Commit              | b8c01553db51a9079307ef5f7ec036a5613322d5 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51598244804                                                                   |
+| Run          | 51598761528                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271 (in the history of the built commit) |
+| Event commit | b8c01553db51a9079307ef5f7ec036a5613322d5 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.15, the same as the documented version.
+Latest release: 0.0.15, older than the documented version (0.0.16).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271
+git checkout b8c01553db51a9079307ef5f7ec036a5613322d5
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

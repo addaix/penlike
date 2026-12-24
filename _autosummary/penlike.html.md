@@ -172,7 +172,7 @@ author writes to. Use it when the reader of the brief is not the author.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### penlike.build(model=None, `*`, reference=None, situate=None, lam=1.25, data_dir=None, files=None)
+### penlike.build(model=None, `*`, reference=None, situate=None, lam=None, data_dir=None, files=None)
 
 File every text under a register and measure each register’s profile.
 
@@ -183,6 +183,10 @@ nearest one if it is within `lam` of it, and otherwise waits in the parent.
 
 `reference` names another model to contrast with (a population, a sector).
 Without it each register is contrasted with the author’s other registers.
+
+The model remembers `situate`, `reference` and `lam`: a later build, and the
+build that naming or merging a register sets off, uses them again. An empty
+`situate` or `reference` goes back to the default.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -396,6 +400,9 @@ Give a register a display name or a description. Its identifier never changes.
 ### penlike.register_merge(model, register, into, `*`, data_dir=None, files=None)
 
 Merge one register into another, when the two turn out to be written the same way.
+
+Later builds file the texts of the merged register under the other one too, until
+`register-add` makes a register of that name again.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
