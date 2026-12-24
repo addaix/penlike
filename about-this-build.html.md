@@ -1,19 +1,19 @@
 # About this build
 
-This documentation was built on **2026-12-23 15:56 UTC** from commit 90fea5b on branch main, for **penlike 0.0.14** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:37 UTC** from commit 7b1bf99 on branch main, for **penlike 0.0.14** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.14) is ahead of the latest release on PyPI (0.0.13): these docs describe unreleased code.
+- The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install penlike` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 90fea5b85bf8af741ed7820eb2943017916457eb |
+| Commit              | 7b1bf9978d01698b0e411a218ef137271e113971 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.14                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/penlike        |
 
@@ -22,15 +22,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51374421667                                                                   |
+| Run          | 51596038226                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0ee3fe19a8c98c0231b9e91726de5891bcb232a0 (in the history of the built commit) |
+| Event commit | 7b1bf9978d01698b0e411a218ef137271e113971 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +49,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.13, older than the documented version (0.0.14).
+Latest release: 0.0.15, newer than the documented version (0.0.14).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 90fea5b85bf8af741ed7820eb2943017916457eb
-pip install "epythet==0.2.28"
+git checkout 7b1bf9978d01698b0e411a218ef137271e113971
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

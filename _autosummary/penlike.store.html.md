@@ -73,7 +73,9 @@ The first line of the model’s batch file `number` (how it starts, without one)
 
 Delete every file of the model, its batch files included, and return how many.
 
-Other files in its work folder stay: see [`work_keys()`](#penlike.store.ModelStore.work_keys).
+Other files in its work folder stay: see [`work_keys()`](#penlike.store.ModelStore.work_keys). When a deletion is
+refused the others are still made, and `RemovalStopped` says what is left;
+`model.json` goes last and then stays, so that the model is still listed.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)

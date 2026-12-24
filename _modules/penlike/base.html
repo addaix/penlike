@@ -199,268 +199,272 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="71">
 </span><span data-line="72">
-</span><span data-line="73"><span class="n">_NAME_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[a-z0-9][a-z0-9._-]{0,63}$"</span><span class="p">)</span>
-</span><span data-line="74"><span class="c1">#: Names that a model or a register may not take.</span>
-</span><span data-line="75"><span class="n">RESERVED_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"general"</span><span class="p">,)</span>
+</span><span data-line="73"><span class="k">class</span><span class="w"> </span><span class="nc">RemovalStopped</span><span class="p">(</span><span class="n">PenlikeError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">):</span>
+</span><span data-line="74"><span class="w">    </span><span class="sd">"""The disk refused a deletion, so part of what was to go is still there."""</span>
+</span><span data-line="75">
 </span><span data-line="76">
-</span><span data-line="77">
+</span><span data-line="77"><span class="n">_NAME_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[a-z0-9][a-z0-9._-]{0,63}$"</span><span class="p">)</span>
+</span><span data-line="78"><span class="c1">#: Names that a model or a register may not take.</span>
+</span><span data-line="79"><span class="n">RESERVED_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"general"</span><span class="p">,)</span>
+</span><span data-line="80">
+</span><span data-line="81">
 <div class="viewcode-block" id="check_name">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.check_name">[docs]</a>
-</span><span data-line="78"><span class="k">def</span><span class="w"> </span><span class="nf">check_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="79"><span class="w">    </span><span class="sd">"""Validate the name of a model or a register, which is also the name of its files.</span>
-</span><span data-line="80">
-</span><span data-line="81"><span class="sd">    Lowercase letters, digits, ``.``, ``_`` and ``-``, starting with a letter or a</span>
-</span><span data-line="82"><span class="sd">    digit, with no ``..``. Anything else could name a file outside the data folder.</span>
-</span><span data-line="83">
-</span><span data-line="84"><span class="sd">    &gt;&gt;&gt; check_name("me"), check_name("email.one")</span>
-</span><span data-line="85"><span class="sd">    ('me', 'email.one')</span>
-</span><span data-line="86"><span class="sd">    &gt;&gt;&gt; check_name("../outside")</span>
-</span><span data-line="87"><span class="sd">    Traceback (most recent call last):</span>
-</span><span data-line="88"><span class="sd">        ...</span>
-</span><span data-line="89"><span class="sd">    penlike.base.PenlikeError: '../outside' is not a usable name: use lowercase ...</span>
-</span><span data-line="90"><span class="sd">    """</span>
-</span><span data-line="91">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">".."</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
-</span><span data-line="92">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span>
-</span><span data-line="93">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is not a usable name: use lowercase letters, digits, '.', '_' "</span>
-</span><span data-line="94">            <span class="s2">"or '-', starting with a letter or digit (for example 'me' or 'house-style')"</span>
-</span><span data-line="95">        <span class="p">)</span>
-</span><span data-line="96">    <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">RESERVED_NAMES</span><span class="p">:</span>
-</span><span data-line="97">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is reserved; choose another name"</span><span class="p">)</span>
-</span><span data-line="98">    <span class="k">return</span> <span class="n">name</span></div>
+</span><span data-line="82"><span class="k">def</span><span class="w"> </span><span class="nf">check_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="83"><span class="w">    </span><span class="sd">"""Validate the name of a model or a register, which is also the name of its files.</span>
+</span><span data-line="84">
+</span><span data-line="85"><span class="sd">    Lowercase letters, digits, ``.``, ``_`` and ``-``, starting with a letter or a</span>
+</span><span data-line="86"><span class="sd">    digit, with no ``..``. Anything else could name a file outside the data folder.</span>
+</span><span data-line="87">
+</span><span data-line="88"><span class="sd">    &gt;&gt;&gt; check_name("me"), check_name("email.one")</span>
+</span><span data-line="89"><span class="sd">    ('me', 'email.one')</span>
+</span><span data-line="90"><span class="sd">    &gt;&gt;&gt; check_name("../outside")</span>
+</span><span data-line="91"><span class="sd">    Traceback (most recent call last):</span>
+</span><span data-line="92"><span class="sd">        ...</span>
+</span><span data-line="93"><span class="sd">    penlike.base.PenlikeError: '../outside' is not a usable name: use lowercase ...</span>
+</span><span data-line="94"><span class="sd">    """</span>
+</span><span data-line="95">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">".."</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
+</span><span data-line="96">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span>
+</span><span data-line="97">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is not a usable name: use lowercase letters, digits, '.', '_' "</span>
+</span><span data-line="98">            <span class="s2">"or '-', starting with a letter or digit (for example 'me' or 'house-style')"</span>
+</span><span data-line="99">        <span class="p">)</span>
+</span><span data-line="100">    <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">RESERVED_NAMES</span><span class="p">:</span>
+</span><span data-line="101">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is reserved; choose another name"</span><span class="p">)</span>
+</span><span data-line="102">    <span class="k">return</span> <span class="n">name</span></div>
 
-</span><span data-line="99">
-</span><span data-line="100">
+</span><span data-line="103">
+</span><span data-line="104">
 <div class="viewcode-block" id="word_count">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.word_count">[docs]</a>
-</span><span data-line="101"><span class="k">def</span><span class="w"> </span><span class="nf">word_count</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="102"><span class="w">    </span><span class="sd">"""Count words (letters, with inner apostrophes).</span>
-</span><span data-line="103">
-</span><span data-line="104"><span class="sd">    &gt;&gt;&gt; word_count("Don't stop, it's 3pm.")</span>
-</span><span data-line="105"><span class="sd">    4</span>
-</span><span data-line="106"><span class="sd">    """</span>
-</span><span data-line="107">    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">))</span></div>
+</span><span data-line="105"><span class="k">def</span><span class="w"> </span><span class="nf">word_count</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="106"><span class="w">    </span><span class="sd">"""Count words (letters, with inner apostrophes).</span>
+</span><span data-line="107">
+</span><span data-line="108"><span class="sd">    &gt;&gt;&gt; word_count("Don't stop, it's 3pm.")</span>
+</span><span data-line="109"><span class="sd">    4</span>
+</span><span data-line="110"><span class="sd">    """</span>
+</span><span data-line="111">    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">))</span></div>
 
-</span><span data-line="108">
-</span><span data-line="109">
+</span><span data-line="112">
+</span><span data-line="113">
 <div class="viewcode-block" id="doc_id">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.doc_id">[docs]</a>
-</span><span data-line="110"><span class="k">def</span><span class="w"> </span><span class="nf">doc_id</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="111"><span class="w">    </span><span class="sd">"""A stable id for a text: the first 16 hex digits of its SHA-256, whitespace-blind.</span>
-</span><span data-line="112">
-</span><span data-line="113"><span class="sd">    &gt;&gt;&gt; doc_id("Hello  there.") == doc_id("Hello there. ")</span>
-</span><span data-line="114"><span class="sd">    True</span>
-</span><span data-line="115"><span class="sd">    """</span>
-</span><span data-line="116">    <span class="n">canonical</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="117">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">canonical</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span></div>
+</span><span data-line="114"><span class="k">def</span><span class="w"> </span><span class="nf">doc_id</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="115"><span class="w">    </span><span class="sd">"""A stable id for a text: the first 16 hex digits of its SHA-256, whitespace-blind.</span>
+</span><span data-line="116">
+</span><span data-line="117"><span class="sd">    &gt;&gt;&gt; doc_id("Hello  there.") == doc_id("Hello there. ")</span>
+</span><span data-line="118"><span class="sd">    True</span>
+</span><span data-line="119"><span class="sd">    """</span>
+</span><span data-line="120">    <span class="n">canonical</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="121">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">canonical</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span></div>
 
-</span><span data-line="118">
-</span><span data-line="119">
+</span><span data-line="122">
+</span><span data-line="123">
 <div class="viewcode-block" id="parse_date">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.parse_date">[docs]</a>
-</span><span data-line="120"><span class="k">def</span><span class="w"> </span><span class="nf">parse_date</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="121"><span class="w">    </span><span class="sd">"""Turn a date in any common form into ISO 8601 UTC, or ``None``.</span>
-</span><span data-line="122">
-</span><span data-line="123"><span class="sd">    A naive value is read as UTC. A bare year or day is accepted.</span>
-</span><span data-line="124">
-</span><span data-line="125"><span class="sd">    &gt;&gt;&gt; parse_date("2021-03-04")</span>
-</span><span data-line="126"><span class="sd">    '2021-03-04T00:00:00+00:00'</span>
-</span><span data-line="127"><span class="sd">    &gt;&gt;&gt; parse_date("Thu, 4 Mar 2021 10:00:00 +0100")</span>
-</span><span data-line="128"><span class="sd">    '2021-03-04T09:00:00+00:00'</span>
-</span><span data-line="129"><span class="sd">    &gt;&gt;&gt; parse_date("2023")</span>
-</span><span data-line="130"><span class="sd">    '2023-01-01T00:00:00+00:00'</span>
-</span><span data-line="131"><span class="sd">    &gt;&gt;&gt; parse_date("") is None</span>
-</span><span data-line="132"><span class="sd">    True</span>
-</span><span data-line="133"><span class="sd">    """</span>
-</span><span data-line="134">    <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
-</span><span data-line="135">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="136">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
-</span><span data-line="137">        <span class="n">moment</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
-</span><span data-line="138">    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">datetime</span><span class="p">):</span>
-</span><span data-line="139">        <span class="n">moment</span> <span class="o">=</span> <span class="n">value</span>
-</span><span data-line="140">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="141">        <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="142">        <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d</span><span class="si">{4}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-</span><span data-line="143">            <span class="n">text</span> <span class="o">+=</span> <span class="s2">"-01-01"</span>
-</span><span data-line="144">        <span class="k">elif</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d</span><span class="si">{4}</span><span class="s2">-\d</span><span class="si">{2}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-</span><span data-line="145">            <span class="n">text</span> <span class="o">+=</span> <span class="s2">"-01"</span>
-</span><span data-line="146">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="147">            <span class="n">moment</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"Z"</span><span class="p">,</span> <span class="s2">"+00:00"</span><span class="p">))</span>
-</span><span data-line="148">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="149">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="150">                <span class="n">moment</span> <span class="o">=</span> <span class="n">parsedate_to_datetime</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span data-line="151">            <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="152">                <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span>
-</span><span data-line="153">                    <span class="sa">f</span><span class="s2">"cannot read </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> as a date; use ISO 8601, for example 2023-01-01"</span>
-</span><span data-line="154">                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="155">    <span class="k">if</span> <span class="n">moment</span><span class="o">.</span><span class="n">tzinfo</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="156">        <span class="n">moment</span> <span class="o">=</span> <span class="n">moment</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tzinfo</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
-</span><span data-line="157">    <span class="k">return</span> <span class="n">moment</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span></div>
+</span><span data-line="124"><span class="k">def</span><span class="w"> </span><span class="nf">parse_date</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="125"><span class="w">    </span><span class="sd">"""Turn a date in any common form into ISO 8601 UTC, or ``None``.</span>
+</span><span data-line="126">
+</span><span data-line="127"><span class="sd">    A naive value is read as UTC. A bare year or day is accepted.</span>
+</span><span data-line="128">
+</span><span data-line="129"><span class="sd">    &gt;&gt;&gt; parse_date("2021-03-04")</span>
+</span><span data-line="130"><span class="sd">    '2021-03-04T00:00:00+00:00'</span>
+</span><span data-line="131"><span class="sd">    &gt;&gt;&gt; parse_date("Thu, 4 Mar 2021 10:00:00 +0100")</span>
+</span><span data-line="132"><span class="sd">    '2021-03-04T09:00:00+00:00'</span>
+</span><span data-line="133"><span class="sd">    &gt;&gt;&gt; parse_date("2023")</span>
+</span><span data-line="134"><span class="sd">    '2023-01-01T00:00:00+00:00'</span>
+</span><span data-line="135"><span class="sd">    &gt;&gt;&gt; parse_date("") is None</span>
+</span><span data-line="136"><span class="sd">    True</span>
+</span><span data-line="137"><span class="sd">    """</span>
+</span><span data-line="138">    <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+</span><span data-line="139">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="140">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+</span><span data-line="141">        <span class="n">moment</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+</span><span data-line="142">    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">datetime</span><span class="p">):</span>
+</span><span data-line="143">        <span class="n">moment</span> <span class="o">=</span> <span class="n">value</span>
+</span><span data-line="144">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="145">        <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="146">        <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d</span><span class="si">{4}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+</span><span data-line="147">            <span class="n">text</span> <span class="o">+=</span> <span class="s2">"-01-01"</span>
+</span><span data-line="148">        <span class="k">elif</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d</span><span class="si">{4}</span><span class="s2">-\d</span><span class="si">{2}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+</span><span data-line="149">            <span class="n">text</span> <span class="o">+=</span> <span class="s2">"-01"</span>
+</span><span data-line="150">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="151">            <span class="n">moment</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"Z"</span><span class="p">,</span> <span class="s2">"+00:00"</span><span class="p">))</span>
+</span><span data-line="152">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="153">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="154">                <span class="n">moment</span> <span class="o">=</span> <span class="n">parsedate_to_datetime</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="155">            <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="156">                <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span>
+</span><span data-line="157">                    <span class="sa">f</span><span class="s2">"cannot read </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> as a date; use ISO 8601, for example 2023-01-01"</span>
+</span><span data-line="158">                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="159">    <span class="k">if</span> <span class="n">moment</span><span class="o">.</span><span class="n">tzinfo</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="160">        <span class="n">moment</span> <span class="o">=</span> <span class="n">moment</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tzinfo</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+</span><span data-line="161">    <span class="k">return</span> <span class="n">moment</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span></div>
 
-</span><span data-line="158">
-</span><span data-line="159">
-</span><span data-line="160"><span class="c1">#: A reply header names a date or an address: "On Mon, 1 Feb 2021, Ada wrote:". Prose</span>
-</span><span data-line="161"><span class="c1">#: such as "On Monday I wrote:" names neither and is the author's own.</span>
-</span><span data-line="162"><span class="n">_REPLY_HEADER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="163">    <span class="sa">r</span><span class="s2">"^\s*(?:"</span>
-</span><span data-line="164">    <span class="sa">r</span><span class="s2">"On\b(?=.*(?:\d|@)).{5,300}\bwrote:"</span>
-</span><span data-line="165">    <span class="sa">r</span><span class="s2">"|Le\b(?=.*(?:\d|@)).{5,300}\ba écrit\s*:"</span>
-</span><span data-line="166">    <span class="sa">r</span><span class="s2">"|Am\b(?=.*(?:\d|@)).{5,300}\bschrieb\b.{0,200}:"</span>
-</span><span data-line="167">    <span class="sa">r</span><span class="s2">"|El\b(?=.*(?:\d|@)).{5,300}\bescribió\s*:"</span>
-</span><span data-line="168">    <span class="sa">r</span><span class="s2">")\s*$"</span><span class="p">,</span>
-</span><span data-line="169">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
-</span><span data-line="170"><span class="p">)</span>
-</span><span data-line="171"><span class="n">_SEPARATOR_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="172">    <span class="sa">r</span><span class="s2">"^\s*(?:-{2,}\s*(?:Original Message|Forwarded message)\s*-{2,}|_{10,})\s*$"</span><span class="p">,</span>
+</span><span data-line="162">
+</span><span data-line="163">
+</span><span data-line="164"><span class="c1">#: A reply header names a date or an address: "On Mon, 1 Feb 2021, Ada wrote:". Prose</span>
+</span><span data-line="165"><span class="c1">#: such as "On Monday I wrote:" names neither and is the author's own.</span>
+</span><span data-line="166"><span class="n">_REPLY_HEADER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="167">    <span class="sa">r</span><span class="s2">"^\s*(?:"</span>
+</span><span data-line="168">    <span class="sa">r</span><span class="s2">"On\b(?=.*(?:\d|@)).{5,300}\bwrote:"</span>
+</span><span data-line="169">    <span class="sa">r</span><span class="s2">"|Le\b(?=.*(?:\d|@)).{5,300}\ba écrit\s*:"</span>
+</span><span data-line="170">    <span class="sa">r</span><span class="s2">"|Am\b(?=.*(?:\d|@)).{5,300}\bschrieb\b.{0,200}:"</span>
+</span><span data-line="171">    <span class="sa">r</span><span class="s2">"|El\b(?=.*(?:\d|@)).{5,300}\bescribió\s*:"</span>
+</span><span data-line="172">    <span class="sa">r</span><span class="s2">")\s*$"</span><span class="p">,</span>
 </span><span data-line="173">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
 </span><span data-line="174"><span class="p">)</span>
-</span><span data-line="175"><span class="n">_MAIL_HEADER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(From|Sent|Date|To|Cc|Subject)\s*:\s*\S"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
-</span><span data-line="176">
-</span><span data-line="177">
-</span><span data-line="178"><span class="k">def</span><span class="w"> </span><span class="nf">_starts_quoted_mail</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="179"><span class="w">    </span><span class="sd">"""Whether the quoted or forwarded part of a message starts at ``lines[index]``."""</span>
-</span><span data-line="180">    <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
-</span><span data-line="181">    <span class="n">following</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">5</span><span class="p">]</span>
-</span><span data-line="182">    <span class="n">header_lines</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">_MAIL_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">nxt</span><span class="p">))</span> <span class="k">for</span> <span class="n">nxt</span> <span class="ow">in</span> <span class="n">following</span><span class="p">)</span>
-</span><span data-line="183">    <span class="k">if</span> <span class="n">_REPLY_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span data-line="184">        <span class="k">return</span> <span class="kc">True</span>
-</span><span data-line="185">    <span class="c1"># Mail programs wrap a long reply header over two lines.</span>
-</span><span data-line="186">    <span class="k">if</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(On|Le|Am|El)\b"</span><span class="p">,</span> <span class="n">line</span><span class="p">):</span>
-</span><span data-line="187">        <span class="k">if</span> <span class="n">_REPLY_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
-</span><span data-line="188">            <span class="k">return</span> <span class="kc">True</span>
-</span><span data-line="189">    <span class="k">if</span> <span class="n">_SEPARATOR_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span data-line="190">        <span class="k">return</span> <span class="s2">"message"</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">or</span> <span class="n">header_lines</span> <span class="o">&gt;=</span> <span class="mi">1</span>
-</span><span data-line="191">    <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*From\s*:\s*\S"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">):</span>
-</span><span data-line="192">        <span class="k">return</span> <span class="n">header_lines</span> <span class="o">&gt;=</span> <span class="mi">2</span>
-</span><span data-line="193">    <span class="k">return</span> <span class="kc">False</span>
-</span><span data-line="194">
-</span><span data-line="195">
+</span><span data-line="175"><span class="n">_SEPARATOR_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="176">    <span class="sa">r</span><span class="s2">"^\s*(?:-{2,}\s*(?:Original Message|Forwarded message)\s*-{2,}|_{10,})\s*$"</span><span class="p">,</span>
+</span><span data-line="177">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+</span><span data-line="178"><span class="p">)</span>
+</span><span data-line="179"><span class="n">_MAIL_HEADER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(From|Sent|Date|To|Cc|Subject)\s*:\s*\S"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+</span><span data-line="180">
+</span><span data-line="181">
+</span><span data-line="182"><span class="k">def</span><span class="w"> </span><span class="nf">_starts_quoted_mail</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="183"><span class="w">    </span><span class="sd">"""Whether the quoted or forwarded part of a message starts at ``lines[index]``."""</span>
+</span><span data-line="184">    <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+</span><span data-line="185">    <span class="n">following</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">5</span><span class="p">]</span>
+</span><span data-line="186">    <span class="n">header_lines</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">_MAIL_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">nxt</span><span class="p">))</span> <span class="k">for</span> <span class="n">nxt</span> <span class="ow">in</span> <span class="n">following</span><span class="p">)</span>
+</span><span data-line="187">    <span class="k">if</span> <span class="n">_REPLY_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="188">        <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="189">    <span class="c1"># Mail programs wrap a long reply header over two lines.</span>
+</span><span data-line="190">    <span class="k">if</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(On|Le|Am|El)\b"</span><span class="p">,</span> <span class="n">line</span><span class="p">):</span>
+</span><span data-line="191">        <span class="k">if</span> <span class="n">_REPLY_HEADER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
+</span><span data-line="192">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="193">    <span class="k">if</span> <span class="n">_SEPARATOR_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="194">        <span class="k">return</span> <span class="s2">"message"</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">or</span> <span class="n">header_lines</span> <span class="o">&gt;=</span> <span class="mi">1</span>
+</span><span data-line="195">    <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*From\s*:\s*\S"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">):</span>
+</span><span data-line="196">        <span class="k">return</span> <span class="n">header_lines</span> <span class="o">&gt;=</span> <span class="mi">2</span>
+</span><span data-line="197">    <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="198">
+</span><span data-line="199">
 <div class="viewcode-block" id="strip_quoted">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.strip_quoted">[docs]</a>
-</span><span data-line="196"><span class="k">def</span><span class="w"> </span><span class="nf">strip_quoted</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="197"><span class="w">    </span><span class="sd">"""Remove what the author did not write: quoted replies and forwarded mail.</span>
-</span><span data-line="198">
-</span><span data-line="199"><span class="sd">    A model of an author built from text that includes the messages they were</span>
-</span><span data-line="200"><span class="sd">    answering is a model of their correspondents. Lines starting with ``&gt;`` go, and</span>
-</span><span data-line="201"><span class="sd">    everything from a reply header ("On &lt;date&gt;, &lt;someone&gt; wrote:", "Original</span>
-</span><span data-line="202"><span class="sd">    Message", a block of mail headers) onward goes. This is a heuristic over</span>
-</span><span data-line="203"><span class="sd">    plain text: check a sample of what was gathered.</span>
-</span><span data-line="204">
-</span><span data-line="205"><span class="sd">    &gt;&gt;&gt; strip_quoted("Sounds good.\\n\\nOn Mon, 1 Feb 2021, Ada wrote:\\n&gt; Shall we?")</span>
-</span><span data-line="206"><span class="sd">    'Sounds good.'</span>
-</span><span data-line="207"><span class="sd">    &gt;&gt;&gt; strip_quoted("&gt; earlier point\\nI agree with this.")</span>
-</span><span data-line="208"><span class="sd">    'I agree with this.'</span>
-</span><span data-line="209"><span class="sd">    &gt;&gt;&gt; strip_quoted("Here is the plan.\\n\\nOn Monday I wrote:\\nship it")</span>
-</span><span data-line="210"><span class="sd">    'Here is the plan.\\n\\nOn Monday I wrote:\\nship it'</span>
-</span><span data-line="211"><span class="sd">    """</span>
-</span><span data-line="212">    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="213">    <span class="n">kept</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="214">    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
-</span><span data-line="215">        <span class="k">if</span> <span class="n">_starts_quoted_mail</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
-</span><span data-line="216">            <span class="k">break</span>
-</span><span data-line="217">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&gt;"</span><span class="p">):</span>
-</span><span data-line="218">            <span class="k">continue</span>
-</span><span data-line="219">        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span><span data-line="220">    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n{3,}"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">kept</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span></div>
+</span><span data-line="200"><span class="k">def</span><span class="w"> </span><span class="nf">strip_quoted</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="201"><span class="w">    </span><span class="sd">"""Remove what the author did not write: quoted replies and forwarded mail.</span>
+</span><span data-line="202">
+</span><span data-line="203"><span class="sd">    A model of an author built from text that includes the messages they were</span>
+</span><span data-line="204"><span class="sd">    answering is a model of their correspondents. Lines starting with ``&gt;`` go, and</span>
+</span><span data-line="205"><span class="sd">    everything from a reply header ("On &lt;date&gt;, &lt;someone&gt; wrote:", "Original</span>
+</span><span data-line="206"><span class="sd">    Message", a block of mail headers) onward goes. This is a heuristic over</span>
+</span><span data-line="207"><span class="sd">    plain text: check a sample of what was gathered.</span>
+</span><span data-line="208">
+</span><span data-line="209"><span class="sd">    &gt;&gt;&gt; strip_quoted("Sounds good.\\n\\nOn Mon, 1 Feb 2021, Ada wrote:\\n&gt; Shall we?")</span>
+</span><span data-line="210"><span class="sd">    'Sounds good.'</span>
+</span><span data-line="211"><span class="sd">    &gt;&gt;&gt; strip_quoted("&gt; earlier point\\nI agree with this.")</span>
+</span><span data-line="212"><span class="sd">    'I agree with this.'</span>
+</span><span data-line="213"><span class="sd">    &gt;&gt;&gt; strip_quoted("Here is the plan.\\n\\nOn Monday I wrote:\\nship it")</span>
+</span><span data-line="214"><span class="sd">    'Here is the plan.\\n\\nOn Monday I wrote:\\nship it'</span>
+</span><span data-line="215"><span class="sd">    """</span>
+</span><span data-line="216">    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="217">    <span class="n">kept</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="218">    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+</span><span data-line="219">        <span class="k">if</span> <span class="n">_starts_quoted_mail</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+</span><span data-line="220">            <span class="k">break</span>
+</span><span data-line="221">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&gt;"</span><span class="p">):</span>
+</span><span data-line="222">            <span class="k">continue</span>
+</span><span data-line="223">        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span data-line="224">    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n{3,}"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">kept</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span></div>
 
-</span><span data-line="221">
-</span><span data-line="222">
-</span><span data-line="223"><span class="n">_FENCE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(```|~~~).*?(\1|\Z)"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
-</span><span data-line="224"><span class="n">_INLINE_CODE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`\n]+`"</span><span class="p">)</span>
-</span><span data-line="225"><span class="n">_URL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:https?://|www\.)\S+"</span><span class="p">)</span>
-</span><span data-line="226"><span class="n">_MD_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\[([^\]]+)\]\([^)]+\)"</span><span class="p">)</span>
-</span><span data-line="227">
-</span><span data-line="228">
+</span><span data-line="225">
+</span><span data-line="226">
+</span><span data-line="227"><span class="n">_FENCE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(```|~~~).*?(\1|\Z)"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
+</span><span data-line="228"><span class="n">_INLINE_CODE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`\n]+`"</span><span class="p">)</span>
+</span><span data-line="229"><span class="n">_URL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:https?://|www\.)\S+"</span><span class="p">)</span>
+</span><span data-line="230"><span class="n">_MD_LINK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\[([^\]]+)\]\([^)]+\)"</span><span class="p">)</span>
+</span><span data-line="231">
+</span><span data-line="232">
 <div class="viewcode-block" id="prose_of">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.prose_of">[docs]</a>
-</span><span data-line="229"><span class="k">def</span><span class="w"> </span><span class="nf">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="230"><span class="w">    </span><span class="sd">"""The prose of a text: code blocks, inline code and bare links replaced by placeholders.</span>
-</span><span data-line="231">
-</span><span data-line="232"><span class="sd">    Style is measured on prose. Code and links are somebody else's tokens, and they</span>
-</span><span data-line="233"><span class="sd">    would swamp punctuation and word-length figures in technical writing.</span>
-</span><span data-line="234">
-</span><span data-line="235"><span class="sd">    &gt;&gt;&gt; prose_of("Call `f(x)` then see https://example.org/a for more.")</span>
-</span><span data-line="236"><span class="sd">    'Call CODE then see LINK for more.'</span>
-</span><span data-line="237"><span class="sd">    """</span>
-</span><span data-line="238">    <span class="n">text</span> <span class="o">=</span> <span class="n">_FENCE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-</span><span data-line="239">    <span class="n">text</span> <span class="o">=</span> <span class="n">_INLINE_CODE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"CODE"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-</span><span data-line="240">    <span class="n">text</span> <span class="o">=</span> <span class="n">_MD_LINK_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\1"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-</span><span data-line="241">    <span class="k">return</span> <span class="n">_URL_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"LINK"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span></div>
+</span><span data-line="233"><span class="k">def</span><span class="w"> </span><span class="nf">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="234"><span class="w">    </span><span class="sd">"""The prose of a text: code blocks, inline code and bare links replaced by placeholders.</span>
+</span><span data-line="235">
+</span><span data-line="236"><span class="sd">    Style is measured on prose. Code and links are somebody else's tokens, and they</span>
+</span><span data-line="237"><span class="sd">    would swamp punctuation and word-length figures in technical writing.</span>
+</span><span data-line="238">
+</span><span data-line="239"><span class="sd">    &gt;&gt;&gt; prose_of("Call `f(x)` then see https://example.org/a for more.")</span>
+</span><span data-line="240"><span class="sd">    'Call CODE then see LINK for more.'</span>
+</span><span data-line="241"><span class="sd">    """</span>
+</span><span data-line="242">    <span class="n">text</span> <span class="o">=</span> <span class="n">_FENCE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span data-line="243">    <span class="n">text</span> <span class="o">=</span> <span class="n">_INLINE_CODE_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"CODE"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span data-line="244">    <span class="n">text</span> <span class="o">=</span> <span class="n">_MD_LINK_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\1"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span data-line="245">    <span class="k">return</span> <span class="n">_URL_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"LINK"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span></div>
 
-</span><span data-line="242">
-</span><span data-line="243">
+</span><span data-line="246">
+</span><span data-line="247">
 <div class="viewcode-block" id="audience_of">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.audience_of">[docs]</a>
-</span><span data-line="244"><span class="k">def</span><span class="w"> </span><span class="nf">audience_of</span><span class="p">(</span><span class="n">to</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">cc</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="245"><span class="w">    </span><span class="sd">"""The size of the readership: ``one``, ``few`` (2 to 5), ``many``, ``public`` or ``unknown``.</span>
-</span><span data-line="246">
-</span><span data-line="247"><span class="sd">    Recipient count has a measured effect on how formally people write email, so it</span>
-</span><span data-line="248"><span class="sd">    is part of the situation a text is filed under.</span>
-</span><span data-line="249">
-</span><span data-line="250"><span class="sd">    &gt;&gt;&gt; audience_of(["a@example.org"]), audience_of(["a", "b"], ["c"]), audience_of([])</span>
-</span><span data-line="251"><span class="sd">    ('one', 'few', 'unknown')</span>
-</span><span data-line="252"><span class="sd">    """</span>
-</span><span data-line="253">    <span class="k">if</span> <span class="n">public</span><span class="p">:</span>
-</span><span data-line="254">        <span class="k">return</span> <span class="s2">"public"</span>
-</span><span data-line="255">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">to</span><span class="p">))</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">cc</span><span class="p">))</span>
-</span><span data-line="256">    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="257">        <span class="k">return</span> <span class="s2">"unknown"</span>
-</span><span data-line="258">    <span class="k">return</span> <span class="s2">"one"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"few"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">5</span> <span class="k">else</span> <span class="s2">"many"</span></div>
+</span><span data-line="248"><span class="k">def</span><span class="w"> </span><span class="nf">audience_of</span><span class="p">(</span><span class="n">to</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">cc</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="249"><span class="w">    </span><span class="sd">"""The size of the readership: ``one``, ``few`` (2 to 5), ``many``, ``public`` or ``unknown``.</span>
+</span><span data-line="250">
+</span><span data-line="251"><span class="sd">    Recipient count has a measured effect on how formally people write email, so it</span>
+</span><span data-line="252"><span class="sd">    is part of the situation a text is filed under.</span>
+</span><span data-line="253">
+</span><span data-line="254"><span class="sd">    &gt;&gt;&gt; audience_of(["a@example.org"]), audience_of(["a", "b"], ["c"]), audience_of([])</span>
+</span><span data-line="255"><span class="sd">    ('one', 'few', 'unknown')</span>
+</span><span data-line="256"><span class="sd">    """</span>
+</span><span data-line="257">    <span class="k">if</span> <span class="n">public</span><span class="p">:</span>
+</span><span data-line="258">        <span class="k">return</span> <span class="s2">"public"</span>
+</span><span data-line="259">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">to</span><span class="p">))</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">cc</span><span class="p">))</span>
+</span><span data-line="260">    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="261">        <span class="k">return</span> <span class="s2">"unknown"</span>
+</span><span data-line="262">    <span class="k">return</span> <span class="s2">"one"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"few"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">5</span> <span class="k">else</span> <span class="s2">"many"</span></div>
 
-</span><span data-line="259">
-</span><span data-line="260">
-</span><span data-line="261"><span class="k">def</span><span class="w"> </span><span class="nf">_as_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="262">    <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
-</span><span data-line="263">        <span class="k">return</span> <span class="p">[]</span>
-</span><span data-line="264">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="265">        <span class="k">return</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
-</span><span data-line="266">    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
-</span><span data-line="267">
-</span><span data-line="268">
+</span><span data-line="263">
+</span><span data-line="264">
+</span><span data-line="265"><span class="k">def</span><span class="w"> </span><span class="nf">_as_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="266">    <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+</span><span data-line="267">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="268">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="269">        <span class="k">return</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="270">    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="271">
+</span><span data-line="272">
 <div class="viewcode-block" id="normalize_doc">
 <a class="viewcode-back" href="../../_autosummary/penlike.base.html#penlike.normalize_doc">[docs]</a>
-</span><span data-line="269"><span class="k">def</span><span class="w"> </span><span class="nf">normalize_doc</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="270"><span class="w">    </span><span class="sd">"""Make a well-formed document from whatever a sourcer yielded.</span>
-</span><span data-line="271">
-</span><span data-line="272"><span class="sd">    Quoted material is removed, the date is put in ISO form, the audience is derived</span>
-</span><span data-line="273"><span class="sd">    when it was not given, and the id is computed from the cleaned text. Unknown keys</span>
-</span><span data-line="274"><span class="sd">    are kept under ``flags`` so that a custom sourcer can carry extra metadata.</span>
+</span><span data-line="273"><span class="k">def</span><span class="w"> </span><span class="nf">normalize_doc</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="274"><span class="w">    </span><span class="sd">"""Make a well-formed document from whatever a sourcer yielded.</span>
 </span><span data-line="275">
-</span><span data-line="276"><span class="sd">    &gt;&gt;&gt; doc = normalize_doc({"text": "&gt; quoted\\nFine by me.", "date": "2020", "mood": "calm"})</span>
-</span><span data-line="277"><span class="sd">    &gt;&gt;&gt; doc["text"], doc["date"][:4], doc["flags"]</span>
-</span><span data-line="278"><span class="sd">    ('Fine by me.', '2020', {'mood': 'calm'})</span>
-</span><span data-line="279"><span class="sd">    """</span>
-</span><span data-line="280">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span data-line="281">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span><span class="s2">"a document needs a non-empty 'text'"</span><span class="p">)</span>
-</span><span data-line="282">    <span class="n">text</span> <span class="o">=</span> <span class="n">strip_quoted</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]))</span>
-</span><span data-line="283">    <span class="n">to</span><span class="p">,</span> <span class="n">cc</span> <span class="o">=</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"to"</span><span class="p">)),</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cc"</span><span class="p">))</span>
-</span><span data-line="284">    <span class="n">channel</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"channel"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"document"</span><span class="p">)</span>
-</span><span data-line="285">    <span class="n">audience</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audience"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">audience_of</span><span class="p">(</span><span class="n">to</span><span class="p">,</span> <span class="n">cc</span><span class="p">)</span>
-</span><span data-line="286">    <span class="n">extras</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">DOC_FIELDS</span><span class="p">}</span>
-</span><span data-line="287">    <span class="n">hint</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"register"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
-</span><span data-line="288">    <span class="k">if</span> <span class="n">hint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="289">        <span class="n">check_name</span><span class="p">(</span><span class="n">hint</span><span class="p">)</span>  <span class="c1"># a register names a file, so a sourcer may not choose freely</span>
-</span><span data-line="290">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="291">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
-</span><span data-line="292">        <span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span>
-</span><span data-line="293">        <span class="s2">"date"</span><span class="p">:</span> <span class="n">parse_date</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)),</span>
-</span><span data-line="294">        <span class="s2">"source"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">source</span><span class="p">),</span>
-</span><span data-line="295">        <span class="s2">"ref"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ref"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
-</span><span data-line="296">        <span class="s2">"channel"</span><span class="p">:</span> <span class="n">channel</span><span class="p">,</span>
-</span><span data-line="297">        <span class="s2">"kind"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"message"</span> <span class="k">if</span> <span class="n">to</span> <span class="k">else</span> <span class="s2">"document"</span><span class="p">)),</span>
-</span><span data-line="298">        <span class="s2">"title"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
-</span><span data-line="299">        <span class="s2">"author"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
-</span><span data-line="300">        <span class="s2">"is_self"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"is_self"</span><span class="p">),</span>
-</span><span data-line="301">        <span class="s2">"to"</span><span class="p">:</span> <span class="n">to</span><span class="p">,</span>
-</span><span data-line="302">        <span class="s2">"cc"</span><span class="p">:</span> <span class="n">cc</span><span class="p">,</span>
-</span><span data-line="303">        <span class="s2">"audience"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">audience</span><span class="p">),</span>
-</span><span data-line="304">        <span class="s2">"reply"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reply"</span><span class="p">),</span>
-</span><span data-line="305">        <span class="s2">"url"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
-</span><span data-line="306">        <span class="s2">"register"</span><span class="p">:</span> <span class="n">hint</span><span class="p">,</span>
-</span><span data-line="307">        <span class="s2">"pinned"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pinned"</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">hint</span><span class="p">),</span>
-</span><span data-line="308">        <span class="s2">"excluded"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"excluded"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="309">        <span class="s2">"flags"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"flags"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="o">**</span><span class="n">extras</span><span class="p">},</span>
-</span><span data-line="310">        <span class="s2">"words"</span><span class="p">:</span> <span class="n">word_count</span><span class="p">(</span><span class="n">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
-</span><span data-line="311">    <span class="p">}</span></div>
+</span><span data-line="276"><span class="sd">    Quoted material is removed, the date is put in ISO form, the audience is derived</span>
+</span><span data-line="277"><span class="sd">    when it was not given, and the id is computed from the cleaned text. Unknown keys</span>
+</span><span data-line="278"><span class="sd">    are kept under ``flags`` so that a custom sourcer can carry extra metadata.</span>
+</span><span data-line="279">
+</span><span data-line="280"><span class="sd">    &gt;&gt;&gt; doc = normalize_doc({"text": "&gt; quoted\\nFine by me.", "date": "2020", "mood": "calm"})</span>
+</span><span data-line="281"><span class="sd">    &gt;&gt;&gt; doc["text"], doc["date"][:4], doc["flags"]</span>
+</span><span data-line="282"><span class="sd">    ('Fine by me.', '2020', {'mood': 'calm'})</span>
+</span><span data-line="283"><span class="sd">    """</span>
+</span><span data-line="284">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span data-line="285">        <span class="k">raise</span> <span class="n">PenlikeError</span><span class="p">(</span><span class="s2">"a document needs a non-empty 'text'"</span><span class="p">)</span>
+</span><span data-line="286">    <span class="n">text</span> <span class="o">=</span> <span class="n">strip_quoted</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]))</span>
+</span><span data-line="287">    <span class="n">to</span><span class="p">,</span> <span class="n">cc</span> <span class="o">=</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"to"</span><span class="p">)),</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cc"</span><span class="p">))</span>
+</span><span data-line="288">    <span class="n">channel</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"channel"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"document"</span><span class="p">)</span>
+</span><span data-line="289">    <span class="n">audience</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audience"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">audience_of</span><span class="p">(</span><span class="n">to</span><span class="p">,</span> <span class="n">cc</span><span class="p">)</span>
+</span><span data-line="290">    <span class="n">extras</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">DOC_FIELDS</span><span class="p">}</span>
+</span><span data-line="291">    <span class="n">hint</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"register"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+</span><span data-line="292">    <span class="k">if</span> <span class="n">hint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="293">        <span class="n">check_name</span><span class="p">(</span><span class="n">hint</span><span class="p">)</span>  <span class="c1"># a register names a file, so a sourcer may not choose freely</span>
+</span><span data-line="294">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="295">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+</span><span data-line="296">        <span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span>
+</span><span data-line="297">        <span class="s2">"date"</span><span class="p">:</span> <span class="n">parse_date</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)),</span>
+</span><span data-line="298">        <span class="s2">"source"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">source</span><span class="p">),</span>
+</span><span data-line="299">        <span class="s2">"ref"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ref"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+</span><span data-line="300">        <span class="s2">"channel"</span><span class="p">:</span> <span class="n">channel</span><span class="p">,</span>
+</span><span data-line="301">        <span class="s2">"kind"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"message"</span> <span class="k">if</span> <span class="n">to</span> <span class="k">else</span> <span class="s2">"document"</span><span class="p">)),</span>
+</span><span data-line="302">        <span class="s2">"title"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+</span><span data-line="303">        <span class="s2">"author"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+</span><span data-line="304">        <span class="s2">"is_self"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"is_self"</span><span class="p">),</span>
+</span><span data-line="305">        <span class="s2">"to"</span><span class="p">:</span> <span class="n">to</span><span class="p">,</span>
+</span><span data-line="306">        <span class="s2">"cc"</span><span class="p">:</span> <span class="n">cc</span><span class="p">,</span>
+</span><span data-line="307">        <span class="s2">"audience"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">audience</span><span class="p">),</span>
+</span><span data-line="308">        <span class="s2">"reply"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reply"</span><span class="p">),</span>
+</span><span data-line="309">        <span class="s2">"url"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+</span><span data-line="310">        <span class="s2">"register"</span><span class="p">:</span> <span class="n">hint</span><span class="p">,</span>
+</span><span data-line="311">        <span class="s2">"pinned"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pinned"</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">hint</span><span class="p">),</span>
+</span><span data-line="312">        <span class="s2">"excluded"</span><span class="p">:</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"excluded"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="313">        <span class="s2">"flags"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"flags"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="o">**</span><span class="n">extras</span><span class="p">},</span>
+</span><span data-line="314">        <span class="s2">"words"</span><span class="p">:</span> <span class="n">word_count</span><span class="p">(</span><span class="n">prose_of</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span>
+</span><span data-line="315">    <span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

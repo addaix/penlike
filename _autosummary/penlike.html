@@ -327,7 +327,9 @@ relative path to text works, which is how tests run without touching a disk.</p>
 <dt class="sig sig-object py" id="penlike.ModelStore.delete">
 <span class="sig-name descname"><span class="pre">delete</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/store.html#ModelStore.delete"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.ModelStore.delete" title="Link to this definition">#</a></dt>
 <dd><p>Delete every file of the model, its batch files included, and return how many.</p>
-<p>Other files in its work folder stay: see <a class="reference internal" href="#penlike.ModelStore.work_keys" title="penlike.ModelStore.work_keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">work_keys()</span></code></a>.</p>
+<p>Other files in its work folder stay: see <a class="reference internal" href="#penlike.ModelStore.work_keys" title="penlike.ModelStore.work_keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">work_keys()</span></code></a>. When a deletion is
+refused the others are still made, and <code class="xref py py-class docutils literal notranslate"><span class="pre">RemovalStopped</span></code> says what is left;
+<code class="docutils literal notranslate"><span class="pre">model.json</span></code> goes last and then stays, so that the model is still listed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
@@ -742,8 +744,9 @@ the proposal came from.</p>
 <dd><p>Delete a model and everything in it. Without <code class="docutils literal notranslate"><span class="pre">yes</span></code> it only says what would go.</p>
 <p>The batch files made from its texts (see <code class="docutils literal notranslate"><span class="pre">batches</span></code>) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
-<code class="docutils literal notranslate"><span class="pre">left</span></code> and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed. The blends made from the model are listed under <code class="docutils literal notranslate"><span class="pre">used_by</span></code>: they
+<code class="docutils literal notranslate"><span class="pre">left</span></code> and never deleted, and so is a folder that cannot be read; when that folder is
+one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
+an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under <code class="docutils literal notranslate"><span class="pre">used_by</span></code>: they
 stay, and cannot be used without it. A model that cannot be read is listed under
 <code class="docutils literal notranslate"><span class="pre">unread</span></code>, since it may be one of them.</p>
 <dl class="field-list simple">

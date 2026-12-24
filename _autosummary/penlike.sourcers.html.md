@@ -14,7 +14,9 @@ Only `text` is required. Every other field of [`penlike.base.DOC_FIELDS`](penlik
 optional and improves what the model can do: `date` allows a cutoff, `to` and
 `channel` decide the register, `is_self` separates the author from the people
 they were talking with. `since` and `until` are hints a sourcer may use to
-fetch less; the caller applies the window again, so ignoring them is safe.
+fetch less; the caller applies the window again, so ignoring them is safe. `limit`
+is a hint too, of how many texts are wanted *after* the caller has dropped the ones it
+does not keep: read lazily and go on, since the caller stops when it has enough.
 
 The source is a seam: [`resolve_sourcer()`](#penlike.sourcers.resolve_sourcer) accepts a built-in name, a
 `module:function` reference, or a `path/to/file.py:function` reference, so a
@@ -35,9 +37,9 @@ sourcer written for one person’s odd archive needs no change here.
 
 ### Functions
 
-| [`claude_sessions`](#penlike.sourcers.claude_sessions)(\*refs, \*\*_)                     | What the author typed to a coding agent, from saved Claude Code session logs.                 |
+| [`claude_sessions`](#penlike.sourcers.claude_sessions)(\*refs[, drop_briefs, ...])        | What the author typed to a coding agent, from saved Claude Code session logs.                 |
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| [`correspond`](#penlike.sourcers.correspond)(\*refs[, since, limit, registry])       | Conversations read through `correspond`, the facade over communication channels.              |
+| [`correspond`](#penlike.sourcers.correspond)(\*refs[, since, limit, me, registry])   | Conversations read through `correspond`, the facade over communication channels.              |
 | [`files`](#penlike.sourcers.files)(\*refs[, me])                                | Text files and folders of them (`.txt`, `.md`, `.rst`, `.html`, `.pdf`), and `.eml` messages. |
 | [`github`](#penlike.sourcers.github)(\*refs[, since, until, limit, kinds, run])  | What one GitHub user wrote: discussions, issues, pull requests and comments on them.          |
 | [`history`](#penlike.sourcers.history)(\*refs[, drop_commands, drop_briefs, ...]) | What the author typed to a coding agent, from Claude Code's prompt history, across machines.  |
@@ -52,7 +54,7 @@ sourcer written for one person’s odd archive needs no change here.
 
 The built-in sourcers, by the name used on the command line.
 
-### penlike.sourcers.claude_sessions(\*refs, \*\*\_)
+### penlike.sourcers.claude_sessions(\*refs, drop_briefs=True, brief_markers=('Reply in at most five lines',), \*\*\_)
 
 What the author typed to a coding agent, from saved Claude Code session logs.
 
@@ -60,16 +62,25 @@ This is how a person writes to an agent, which is rarely how they write to
 people. It gets its own register (`agent`) and should not be the basis of a
 model meant for writing to humans.
 
+What a machine wrote is left out: the summary that a long session goes on from, and
+(`drop_briefs`, `brief_markers`, as for `history`) briefs from another agent.
+A warning says how many briefs were left out, since a long prompt may look like one.
+
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### penlike.sourcers.correspond(\*refs, since=None, limit=None, registry=None, \*\*\_)
+### penlike.sourcers.correspond(\*refs, since=None, limit=None, me=(), registry=None, \*\*\_)
 
 Conversations read through `correspond`, the facade over communication channels.
 
 Each reference is a correspond conversation reference, for example
 `github:owner/repo#12` or `email:`. Any channel registered with correspond
 works, including one you add yourself. Needs `pip install 'penlike[correspond]'`.
+`limit` is how many messages are read at first: whoever iterates further is given
+older ones, so stop at the number you want, as `gather` does.
+
+A message is the author’s when the channel says so, or when its sender is one of
+`me`: a channel read through a bot’s account knows only the bot as itself.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]

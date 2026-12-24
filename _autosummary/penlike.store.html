@@ -240,7 +240,9 @@ relative path to text works, which is how tests run without touching a disk.</p>
 <dt class="sig sig-object py" id="penlike.store.ModelStore.delete">
 <span class="sig-name descname"><span class="pre">delete</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/store.html#ModelStore.delete"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.store.ModelStore.delete" title="Link to this definition">#</a></dt>
 <dd><p>Delete every file of the model, its batch files included, and return how many.</p>
-<p>Other files in its work folder stay: see <a class="reference internal" href="#penlike.store.ModelStore.work_keys" title="penlike.store.ModelStore.work_keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">work_keys()</span></code></a>.</p>
+<p>Other files in its work folder stay: see <a class="reference internal" href="#penlike.store.ModelStore.work_keys" title="penlike.store.ModelStore.work_keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">work_keys()</span></code></a>. When a deletion is
+refused the others are still made, and <code class="xref py py-class docutils literal notranslate"><span class="pre">RemovalStopped</span></code> says what is left;
+<code class="docutils literal notranslate"><span class="pre">model.json</span></code> goes last and then stays, so that the model is still listed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>

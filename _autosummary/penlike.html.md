@@ -85,7 +85,9 @@ The first line of the model’s batch file `number` (how it starts, without one)
 
 Delete every file of the model, its batch files included, and return how many.
 
-Other files in its work folder stay: see [`work_keys()`](#penlike.ModelStore.work_keys).
+Other files in its work folder stay: see [`work_keys()`](#penlike.ModelStore.work_keys). When a deletion is
+refused the others are still made, and `RemovalStopped` says what is left;
+`model.json` goes last and then stays, so that the model is still listed.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -411,8 +413,9 @@ Delete a model and everything in it. Without `yes` it only says what would go.
 
 The batch files made from its texts (see `batches`) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
-`left` and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed. The blends made from the model are listed under `used_by`: they
+`left` and never deleted, and so is a folder that cannot be read; when that folder is
+one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
+an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under `used_by`: they
 stay, and cannot be used without it. A model that cannot be read is listed under
 `unread`, since it may be one of them.
 

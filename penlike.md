@@ -1,4 +1,4 @@
-> built 2026-12-23 15:56 UTC from 90fea5b (main) · penlike 0.0.14. Details: build_info.json
+> built 2026-12-24 13:37 UTC from 7b1bf99 (main) · penlike 0.0.14. Details: build_info.json
 
 # index.html.md
 
@@ -318,7 +318,9 @@ The first line of the model’s batch file `number` (how it starts, without one)
 
 Delete every file of the model, its batch files included, and return how many.
 
-Other files in its work folder stay: see [`work_keys()`](_autosummary/penlike.html.md#penlike.ModelStore.work_keys).
+Other files in its work folder stay: see [`work_keys()`](_autosummary/penlike.html.md#penlike.ModelStore.work_keys). When a deletion is
+refused the others are still made, and `RemovalStopped` says what is left;
+`model.json` goes last and then stays, so that the model is still listed.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -644,8 +646,9 @@ Delete a model and everything in it. Without `yes` it only says what would go.
 
 The batch files made from its texts (see `batches`) go too. A removal that was
 stopped halfway can be repeated. Any other file in its work folder is listed under
-`left` and never deleted. Hidden files, such as an editor’s backups, are neither
-deleted nor listed. The blends made from the model are listed under `used_by`: they
+`left` and never deleted, and so is a folder that cannot be read; when that folder is
+one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
+an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under `used_by`: they
 stay, and cannot be used without it. A model that cannot be read is listed under
 `unread`, since it may be one of them.
 
@@ -1748,7 +1751,9 @@ Only `text` is required. Every other field of [`penlike.base.DOC_FIELDS`](_autos
 optional and improves what the model can do: `date` allows a cutoff, `to` and
 `channel` decide the register, `is_self` separates the author from the people
 they were talking with. `since` and `until` are hints a sourcer may use to
-fetch less; the caller applies the window again, so ignoring them is safe.
+fetch less; the caller applies the window again, so ignoring them is safe. `limit`
+is a hint too, of how many texts are wanted *after* the caller has dropped the ones it
+does not keep: read lazily and go on, since the caller stops when it has enough.
 
 The source is a seam: [`resolve_sourcer()`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.resolve_sourcer) accepts a built-in name, a
 `module:function` reference, or a `path/to/file.py:function` reference, so a
@@ -1769,9 +1774,9 @@ sourcer written for one person’s odd archive needs no change here.
 
 ### Functions
 
-| [`claude_sessions`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.claude_sessions)(\*refs, \*\*_)                     | What the author typed to a coding agent, from saved Claude Code session logs.                 |
+| [`claude_sessions`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.claude_sessions)(\*refs[, drop_briefs, ...])        | What the author typed to a coding agent, from saved Claude Code session logs.                 |
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| [`correspond`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.correspond)(\*refs[, since, limit, registry])       | Conversations read through `correspond`, the facade over communication channels.              |
+| [`correspond`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.correspond)(\*refs[, since, limit, me, registry])   | Conversations read through `correspond`, the facade over communication channels.              |
 | [`files`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.files)(\*refs[, me])                                | Text files and folders of them (`.txt`, `.md`, `.rst`, `.html`, `.pdf`), and `.eml` messages. |
 | [`github`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.github)(\*refs[, since, until, limit, kinds, run])  | What one GitHub user wrote: discussions, issues, pull requests and comments on them.          |
 | [`history`](_autosummary/penlike.sourcers.html.md#penlike.sourcers.history)(\*refs[, drop_commands, drop_briefs, ...]) | What the author typed to a coding agent, from Claude Code's prompt history, across machines.  |
@@ -1786,7 +1791,7 @@ sourcer written for one person’s odd archive needs no change here.
 
 The built-in sourcers, by the name used on the command line.
 
-### penlike.sourcers.claude_sessions(\*refs, \*\*\_)
+### penlike.sourcers.claude_sessions(\*refs, drop_briefs=True, brief_markers=('Reply in at most five lines',), \*\*\_)
 
 What the author typed to a coding agent, from saved Claude Code session logs.
 
@@ -1794,16 +1799,25 @@ This is how a person writes to an agent, which is rarely how they write to
 people. It gets its own register (`agent`) and should not be the basis of a
 model meant for writing to humans.
 
+What a machine wrote is left out: the summary that a long session goes on from, and
+(`drop_briefs`, `brief_markers`, as for `history`) briefs from another agent.
+A warning says how many briefs were left out, since a long prompt may look like one.
+
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### penlike.sourcers.correspond(\*refs, since=None, limit=None, registry=None, \*\*\_)
+### penlike.sourcers.correspond(\*refs, since=None, limit=None, me=(), registry=None, \*\*\_)
 
 Conversations read through `correspond`, the facade over communication channels.
 
 Each reference is a correspond conversation reference, for example
 `github:owner/repo#12` or `email:`. Any channel registered with correspond
 works, including one you add yourself. Needs `pip install 'penlike[correspond]'`.
+`limit` is how many messages are read at first: whoever iterates further is given
+older ones, so stop at the number you want, as `gather` does.
+
+A message is the author’s when the channel says so, or when its sender is one of
+`me`: a channel read through a bot’s account knows only the bot as itself.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -2025,7 +2039,9 @@ The first line of the model’s batch file `number` (how it starts, without one)
 
 Delete every file of the model, its batch files included, and return how many.
 
-Other files in its work folder stay: see [`work_keys()`](_autosummary/penlike.store.html.md#penlike.store.ModelStore.work_keys).
+Other files in its work folder stay: see [`work_keys()`](_autosummary/penlike.store.html.md#penlike.store.ModelStore.work_keys). When a deletion is
+refused the others are still made, and `RemovalStopped` says what is left;
+`model.json` goes last and then stays, so that the model is still listed.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -2267,20 +2283,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 15:56 UTC** from commit 90fea5b on branch main, for **penlike 0.0.14** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:37 UTC** from commit 7b1bf99 on branch main, for **penlike 0.0.14** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.14) is ahead of the latest release on PyPI (0.0.13): these docs describe unreleased code.
+- The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install penlike` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 90fea5b85bf8af741ed7820eb2943017916457eb |
+| Commit              | 7b1bf9978d01698b0e411a218ef137271e113971 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.14                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/penlike        |
 
@@ -2289,15 +2305,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51374421667                                                                   |
+| Run          | 51596038226                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0ee3fe19a8c98c0231b9e91726de5891bcb232a0 (in the history of the built commit) |
+| Event commit | 7b1bf9978d01698b0e411a218ef137271e113971 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2316,14 +2332,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.13, older than the documented version (0.0.14).
+Latest release: 0.0.15, newer than the documented version (0.0.14).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 90fea5b85bf8af741ed7820eb2943017916457eb
-pip install "epythet==0.2.28"
+git checkout 7b1bf9978d01698b0e411a218ef137271e113971
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
