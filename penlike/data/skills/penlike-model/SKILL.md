@@ -58,6 +58,8 @@ Building files every text under a register and measures each register. Texts are
 
 Each register is contrasted with a reference, to find what is characteristic and not only what is frequent. By default the reference is the author's other registers. `--reference <model>` contrasts with another model instead, such as a group the author belongs to.
 
+The model remembers `--reference`, `--situate` and `--lam`: later builds, and the build that `register-add` or `register-merge` sets off, use them again. `--reference ''` or `--situate ''` goes back to the default.
+
 Rebuild after anything changes. A model that changed since its last build refuses to brief until it is rebuilt.
 
 ## 4. Find and name registers
@@ -90,6 +92,8 @@ penlike assign me board 3f2a9c1b7d4e8a10
 penlike register-edit me email.many --name announcements --description "notices to everyone"
 penlike register-merge me github.reply github.post
 ```
+
+A merge holds for later texts too: what would be filed as `github.reply` goes to `github.post`, until `register-add` makes a register of the old name again.
 
 If `propose` finds nothing, lower `--lam` (finer groups) or `--min-separation` (groups that stand less clearly apart). These are settings to try, not truths.
 

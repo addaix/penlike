@@ -31,7 +31,8 @@ import warnings as _warnings
 from collections import Counter
 from collections.abc import Mapping, MutableMapping, Sequence
 from datetime import datetime, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 from penlike import routing as _registers
 from penlike import screening as _screen
@@ -872,12 +873,111 @@ def _register_lines(records: Mapping[str, Mapping[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _nameable(rule: str | Callable) -> str | None:
+    """What to write down so that a later build finds a filing rule again, if anything does.
+
+    >>> _nameable("rules:by_year"), _nameable(json.loads), _nameable(lambda doc: "all")
+    ('rules:by_year', 'json:loads', None)
+    """
+    if isinstance(rule, str):
+        location, separator, attribute = rule.rpartition(":")
+        if location == "__main__":  # a script or a notebook: another process has another one
+            return None
+        if location.endswith(".py"):  # a later build may start from another folder
+            return str(Path(location).expanduser().resolve()) + separator + attribute
+        return rule
+    name = f"{getattr(rule, '__module__', '')}:{getattr(rule, '__qualname__', '')}"
+    if name.startswith("__main__:"):
+        return None
+    try:
+        return name if _sources.resolve_sourcer(name) is rule else None
+    except (PenlikeError, ValueError):
+        return None
+
+
+def _build_settings(
+    store: ModelStore,
+    *,
+    reference: str | None = None,
+    situate: str | Callable | None = None,
+    lam: float | None = None,
+    data_dir: str | None = None,
+    files: MutableMapping | None = None,
+) -> dict[str, Any]:
+    """The settings of a build: those given, else those of the last build, else the defaults.
+
+    An empty ``reference`` or ``situate`` goes back to the default. Files every text that no
+    one placed by hand (``filed``), and raises when the rule or the reference model cannot
+    be used, so that a verb can ask before it changes anything.
+    """
+    live = _live(store.read_docs())
+    if not live:
+        raise PenlikeError(
+            f"{store.name!r} has no texts; add some with: penlike gather {store.name} <source> <references>"
+        )
+    last = store.read_model().get("build") or {}
+    kept = {"situate": situate is None, "reference": reference is None}
+    reference = last.get("reference") if reference is None else reference
+    situate = last.get("situate") if situate is None else situate
+    if lam is None:
+        lam = last.get("lam", _registers.DEFAULT_LAM)
+
+    def file_texts() -> dict[str, str]:
+        rule = _sources.resolve_sourcer(situate) if situate else _registers.situate
+        return {doc["id"]: check_name(rule(dict(doc))) for doc in live if not doc.get("pinned")}
+
+    def reference_profile() -> dict[str, Any] | None:
+        if not reference:
+            return None
+        other = _store(reference, data_dir=data_dir, files=files)
+        profile = (other.read_profile(_NORM) or {}).get("profile")
+        if not profile:
+            raise PenlikeError(
+                f"the reference model {reference!r} is not built; run: penlike build {reference}"
+            )
+        return profile
+
+    found, gone = {}, {}
+    for setting, value, find in (
+        ("situate", situate, file_texts),
+        ("reference", reference, reference_profile),
+    ):
+        try:
+            found[setting] = find()
+        except Exception as error:  # the rule is the user's own code: it may raise anything
+            said = str(error) or type(error).__name__
+            if kept[setting] and value:
+                gone[setting] = f"the {setting} {value!r} cannot be used now: {said}"
+            elif isinstance(error, PenlikeError) or setting == "reference":
+                raise
+            else:
+                rule = f"the filing rule {value!r}" if value else "the default filing rule"
+                raise PenlikeError(f"{rule} failed: {type(error).__name__}: {error}") from error
+    if gone:
+        flags = " ".join(f"--{setting} ''" for setting in gone)
+        raise PenlikeError(
+            f"{store.name!r} was last built with other settings, and {'; '.join(gone.values())}. "
+            f"To go back to the default: penlike build {store.name} {flags}"
+        )
+    return {
+        "filed": found["situate"],
+        "reference_profile": found["reference"],
+        "lam": lam,
+        "record": {
+            "reference": reference or None,
+            "situate": _nameable(situate) if situate else None,
+            "lam": lam,
+        },
+        "unnamed": bool(situate) and not _nameable(situate),
+    }
+
+
 def build(
     model: str | None = None,
     *,
     reference: str | None = None,
     situate: str | None = None,
-    lam: float = _registers.DEFAULT_LAM,
+    lam: float | None = None,
     data_dir: str | None = None,
     files: MutableMapping | None = None,
 ) -> dict:
@@ -890,19 +990,28 @@ def build(
 
     ``reference`` names another model to contrast with (a population, a sector).
     Without it each register is contrasted with the author's other registers.
+
+    The model remembers ``situate``, ``reference`` and ``lam``: a later build, and the
+    build that naming or merging a register sets off, uses them again. An empty
+    ``situate`` or ``reference`` goes back to the default.
     """
     store = _store(model, data_dir=data_dir, files=files)
-    rule = _sources.resolve_sourcer(situate) if situate else _registers.situate
+    chosen = _build_settings(
+        store, reference=reference, situate=situate, lam=lam, data_dir=data_dir, files=files
+    )
+    lam = chosen["lam"]
+    reference, reference_profile = chosen["record"]["reference"], chosen["reference_profile"]
+    merged = store.read_model().get("merged") or {}
     all_docs = store.read_docs()
     live = _live(all_docs)
-    if not live:
-        raise PenlikeError(
-            f"{store.name!r} has no texts; add some with: penlike gather {store.name} <source> <references>"
-        )
     records = store.read_registers()
+    redirected = set()
     for doc in live:
         if not doc.get("pinned"):
-            doc["register"] = check_name(rule(doc))
+            filed = chosen["filed"][doc["id"]]
+            doc["register"] = merged.get(filed, filed)
+            if filed in merged:
+                redirected.add(filed)
     measured = {doc["id"]: _measure(doc["text"]) for doc in live}
     norm = build_norm(measured.values())
     vectors = {doc_id: style_vector(m, norm["style"]) for doc_id, m in measured.items()}
@@ -932,14 +1041,6 @@ def build(
     by_register: dict[str, list[dict[str, Any]]] = {}
     for doc in live:
         by_register.setdefault(doc["register"], []).append(doc)
-    reference_profile = None
-    if reference:
-        other = _store(reference, data_dir=data_dir, files=files)
-        reference_profile = (other.read_profile(_NORM) or {}).get("profile")
-        if not reference_profile:
-            raise PenlikeError(
-                f"the reference model {reference!r} is not built; run: penlike build {reference}"
-            )
 
     store.clear_profiles()
     for rid, members in by_register.items():
@@ -969,9 +1070,16 @@ def build(
     store.write_registers(records)
     store.write_docs(all_docs)
     meta = store.read_model()
-    meta.update(n_docs=len(live), built=_now())
+    meta.update(n_docs=len(live), built=_now(), build=chosen["record"])
     store.write_model(meta)
-    text = f"built {store.name!r} from {len(live)} texts\n" + _register_lines(records)
+    text = f"built {store.name!r} from {len(live)} texts\n"
+    if chosen["unnamed"]:
+        text += "the filing rule cannot be found again by name, so later builds will not use it\n"
+    elif chosen["record"]["situate"]:
+        text += f"filed by {chosen['record']['situate']}\n"
+    for rid in sorted(redirected):
+        text += f"{rid} was merged into {merged[rid]}, so its texts are filed there\n"
+    text += _register_lines(records)
     rough = [rid for rid, r in records.items() if r.get("provisional") and r.get("n_docs")]
     if rough:
         text += (
@@ -1085,6 +1193,7 @@ def register_add(
     records = store.read_registers()
     if name in records or name in (GENERAL, _NORM):
         raise PenlikeError(f"a register named {name!r} already exists or is reserved")
+    _build_settings(store, data_dir=data_dir, files=files)  # raises before anything changes
     ids = set(ids or [])
     if proposal:
         found = propose(
@@ -1117,6 +1226,9 @@ def register_add(
     records[name] = {"name": name, "description": description, "parent": parent, "created": _now()}
     store.write_registers(records)
     store.write_docs(all_docs)
+    meta = store.read_model()
+    if (meta.get("merged") or {}).pop(name, None):  # the name is a register again
+        store.write_model(meta)
     rebuilt = build(store.name, data_dir=data_dir, files=files)
     return {
         "ok": True,
@@ -1156,7 +1268,11 @@ def register_merge(
     data_dir: str | None = None,
     files: MutableMapping | None = None,
 ) -> dict:
-    """Merge one register into another, when the two turn out to be written the same way."""
+    """Merge one register into another, when the two turn out to be written the same way.
+
+    Later builds file the texts of the merged register under the other one too, until
+    ``register-add`` makes a register of that name again.
+    """
     store = _store(model, data_dir=data_dir, files=files)
     if register == into:
         raise PenlikeError(f"{register!r} cannot be merged into itself")
@@ -1164,16 +1280,39 @@ def register_merge(
     for rid in (register, into):
         if rid not in records:
             raise PenlikeError(f"no register {rid!r}; there are: {', '.join(sorted(records))}")
+    _build_settings(store, data_dir=data_dir, files=files)  # raises before anything changes
     all_docs = store.read_docs()
     moved = 0
     for doc in all_docs:
         if doc.get("register") == register:
             doc.update(register=into, pinned=True)
             moved += 1
+
+    def above_of(rid: str) -> list[str]:
+        """The registers *rid* is within, the nearest first, up to one met before."""
+        above, parent = [], records[rid].get("parent")
+        while parent in records:
+            above.append(parent)
+            if parent == rid or above.count(parent) > 1:
+                break
+            parent = records[parent].get("parent")
+        return above
+
+    if register in above_of(into):  # merged into a part of itself: the part takes its place
+        records[into]["parent"] = records[register].get("parent")
     del records[register]
     for record in records.values():
         if record.get("parent") == register:
             record["parent"] = into
+    if into in above_of(into):  # an earlier version could leave a register within itself
+        records[into]["parent"] = None
+    meta = store.read_model()
+    merged = {
+        old: into if new == register else new for old, new in (meta.get("merged") or {}).items()
+    }
+    merged.pop(into, None)
+    meta["merged"] = {**merged, register: into}
+    store.write_model(meta)
     notes_text = store.read_notes(register)
     if notes_text:
         store.write_notes(into, (store.read_notes(into) + "\n" + notes_text).strip() + "\n")
