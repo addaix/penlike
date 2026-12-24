@@ -41,7 +41,7 @@ from collections.abc import Iterable, Iterator, MutableMapping
 from pathlib import Path
 from typing import Any
 
-from penlike.base import PenlikeError, check_name
+from penlike.base import PenlikeError, RemovalStopped, check_name
 
 __all__ = [
     "APP_NAME",
@@ -99,6 +99,23 @@ def text_files(root: str | os.PathLike) -> MutableMapping[str, str]:
         value_decoder=lambda b: b.decode("utf-8", errors="replace"),
         value_encoder=lambda s: s.encode("utf-8"),
     )
+
+
+def unreadable_folders(root: Path, *prefixes: str) -> list[str]:
+    """The folders under *prefixes* of ``root`` that cannot be listed, as ``/``-separated keys.
+
+    A store shows such a folder as if it were empty.
+    """
+    refused: list[str] = []
+
+    def refuse(error: OSError) -> None:
+        if not isinstance(error, FileNotFoundError):
+            refused.append(Path(error.filename).relative_to(root).as_posix() + "/")
+
+    for prefix in prefixes:
+        for _ in os.walk(root / prefix, onerror=refuse):
+            pass
+    return sorted(refused)
 
 
 def _files(files: MutableMapping[str, str] | None, root: Any) -> MutableMapping[str, str]:
@@ -275,10 +292,23 @@ class ModelStore:
     def delete(self) -> int:
         """Delete every file of the model, its batch files included, and return how many.
 
-        Other files in its work folder stay: see :meth:`work_keys`.
+        Other files in its work folder stay: see :meth:`work_keys`. When a deletion is
+        refused the others are still made, and :class:`RemovalStopped` says what is left.
         """
         batch_files, _ = self.work_keys()
         keys = [*self.keys(), *batch_files]
+        refused: dict[str, Exception] = {}
         for key in keys:
-            del self.files[key]
+            try:
+                del self.files[key]
+            except (OSError, KeyError) as error:  # dol raises KeyError for a refused deletion
+                refused[key] = error
+        if refused:
+            first = next(iter(refused.values()))
+            cause = first.__cause__ or first.__context__ or first
+            raise RemovalStopped(
+                f"{len(refused)} of the {len(keys)} files of {self.name!r} could not be deleted "
+                f"({cause}): {', '.join(refused)}. The rest is gone. When the files can be "
+                f"deleted, repeat: penlike remove {self.name} --yes"
+            ) from first
         return len(keys)

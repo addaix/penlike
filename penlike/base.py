@@ -70,6 +70,10 @@ class PenlikeError(Exception):
     """An error whose message tells the caller what to do next."""
 
 
+class RemovalStopped(PenlikeError, OSError):
+    """The disk refused a deletion, so part of what was to go is still there."""
+
+
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 #: Names that a model or a register may not take.
 RESERVED_NAMES = ("general",)

@@ -1,6 +1,7 @@
 """Removing a model takes its texts everywhere penlike put them, on an invented author."""
 
 import json
+import os
 
 import pytest
 
@@ -140,3 +141,66 @@ def test_batch_files_without_their_model_can_be_removed(data_dir):
     assert _of("quinn", _files(data_dir)) == set()
     with pytest.raises(PenlikeError, match="no model named"):
         penlike.remove("quinn", yes=True, data_dir=str(data_dir))
+
+
+class _Refuses(dict):
+    """A store on a disk that refuses to delete some files, in the words of ``dol``."""
+
+    refused = ()
+
+    def __delitem__(self, key):
+        if key in self.refused:
+            try:
+                raise PermissionError(13, "Permission denied", key)
+            except PermissionError as error:
+                raise KeyError(str(error))
+        super().__delitem__(key)
+
+
+def test_a_refused_deletion_says_which_files_remain():
+    files = _Refuses()
+    penlike.new("quinn", files=files)
+    penlike.note("quinn", "Keeps it short.", files=files)
+    note = next(key for key in files if "/notes/" in key)
+    files.refused = (note,)
+    with pytest.raises(PenlikeError, match="Permission denied") as caught:
+        penlike.remove("quinn", yes=True, files=files)
+    assert note in str(caught.value) and "penlike remove quinn --yes" in str(caught.value)
+    assert _of("quinn", files) == {note}  # the others are gone
+    files.refused = ()
+    penlike.remove("quinn", yes=True, files=files)
+    assert not _of("quinn", files)
+
+
+@pytest.mark.parametrize("place", ["work/quinn/closed", "models/quinn/notes", "work/quinn"])
+def test_a_folder_that_cannot_be_read_is_listed(data_dir, monkeypatch, place):
+    closed = data_dir / place
+    closed.mkdir(parents=True, exist_ok=True)
+    (closed / "all-batch-001.md").write_text("# quinn, batch 1\n")
+    scandir = os.scandir
+
+    def refusing(path="."):
+        if os.fspath(path).rstrip(os.sep) == str(closed):
+            raise PermissionError(13, "Permission denied", str(path))
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", refusing)
+    planned = penlike.remove("quinn", data_dir=str(data_dir))
+    assert f"{closed}{os.sep}" in planned["left"] and str(closed) in planned["summary"]
+
+
+def test_a_folder_the_user_may_not_open_is_listed_and_the_rest_goes(data_dir):
+    closed = data_dir / "work" / "quinn"
+    closed.mkdir(parents=True, exist_ok=True)
+    (closed / "all-batch-001.md").write_text("# quinn, batch 1\n")
+    closed.chmod(0)
+    try:
+        if os.access(closed, os.R_OK):
+            pytest.skip("this user may open any folder")
+        for _ in range(2):  # the second time nothing else is left of the model
+            done = penlike.remove("quinn", yes=True, data_dir=str(data_dir))
+            assert done["left"] == [f"{closed}{os.sep}"]
+    finally:
+        closed.chmod(0o700)
+    penlike.remove("quinn", yes=True, data_dir=str(data_dir))
+    assert not _of("quinn", _files(data_dir))

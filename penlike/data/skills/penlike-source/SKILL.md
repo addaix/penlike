@@ -57,8 +57,8 @@ Notes on each:
 
 - **mbox.** The author's addresses must be on the model (`penlike new me --me ...`), or mail received is indistinguishable from mail sent. Quoted replies and forwarded messages are removed, so only the author's own words are kept.
 - **github.** Narrow it with `login@owner/repo` or `login@owner`. It uses the `gh` login, so private repositories that login can read are included; say so to the user. `--option 'kinds=["discussion"]'` keeps discussions only.
-- **correspond.** Reads one conversation per reference. Its email channel reads a single folder, so point it at the sent folder to read what the user wrote.
-- **claude-sessions.** How a person writes to an agent is rarely how they write to people. These texts get their own register, `agent`, and should not be the basis for writing to humans. Offer it; do not default to it.
+- **correspond.** Reads one conversation per reference. Its email channel reads a single folder, so point it at the sent folder to read what the user wrote. On a channel read through a bot's account, the author's own handle must be on the model (`penlike new me --me ...`), or every message counts as someone else's. With `--limit` the most recent texts that are kept come first.
+- **claude-sessions.** How a person writes to an agent is rarely how they write to people. These texts get their own register, `agent`, and should not be the basis for writing to humans. Offer it; do not default to it. The summary a long session goes on from, and briefs written by another agent, are left out.
 - **history.** Same register caveat as claude-sessions (`agent`). It reads only what was typed, and outlives purged transcripts. Slash and bang commands and agent-written dispatch briefs are dropped (`--option drop_commands=false` or `drop_briefs=false` keeps them); short prompts follow `--min-words`. Long pastes are left out, short ones stay: screen for pasted credentials before building. penlike warns when `config2py` is installed and a prompt looks like it holds one.
 
 ## Published authors: public-basis corpora

@@ -25,6 +25,7 @@ from __future__ import annotations
 import functools
 import inspect
 import json
+import os
 import re
 import warnings as _warnings
 from collections import Counter
@@ -68,6 +69,7 @@ from penlike.store import (
     check_name,
     data_dir as _data_dir,
     model_names,
+    unreadable_folders,
     settings,
     write_settings,
     guide as _read_guide,
@@ -485,7 +487,7 @@ def remove(
 
     The batch files made from its texts (see ``batches``) go too. A removal that was
     stopped halfway can be repeated. Any other file in its work folder is listed under
-    ``left`` and never deleted. Hidden files, such as an editor's backups, are neither
+    ``left`` and never deleted, and so is a folder that cannot be read. Hidden files, such as an editor's backups, are neither
     deleted nor listed. The blends made from the model are listed under ``used_by``: they
     stay, and cannot be used without it. A model that cannot be read is listed under
     ``unread``, since it may be one of them.
@@ -493,10 +495,12 @@ def remove(
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
     keys = [*store.keys(), *batch_files]
+    if files is None:
+        root = _data_dir(data_dir)
+        closed = unreadable_folders(root, store.prefix, store.work_prefix)
+        left = [str(root / key) for key in left] + [f"{root / key}{os.sep}" for key in closed]
     if not keys and not left:
         store.require()
-    if files is None:
-        left = [str(_data_dir(data_dir) / key) for key in left]
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
     used_by, unread = _blends_using(store)
     if used_by:
