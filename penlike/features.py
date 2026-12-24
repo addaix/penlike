@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 import statistics
+import unicodedata
 from collections import Counter
 from typing import Any
 
@@ -70,7 +71,8 @@ _SECOND_PERSON = frozenset("you your yours yourself yourselves".split())
 
 # Capital letters of the alphabets with two cases (Latin, Greek, Cyrillic, Armenian), for use
 # inside a character class: a name may start with any of them.
-_CAPITALS = "".join(c for c in map(chr, range(0x560)) if c.isupper())
+_CAPITALS = "".join(c for c in map(chr, range(0x2000)) if c.isupper())
+_LATIN_CAPITALS = "".join(c for c in _CAPITALS if c < "\u0250" or "\u1e00" <= c < "\u1f00")
 
 _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+(?=[\"'(\[]?[A-Z0-9])|\n+")
@@ -91,7 +93,7 @@ _GREETING_RE = re.compile(
     re.IGNORECASE,
 )
 _NAME_ONLY_GREETING_RE = re.compile(
-    rf"^[{_CAPITALS}][\w'’-]+(?: [{_CAPITALS}][\w'’-]+)?\s*[,:\-–—]\s*$"
+    rf"^[{_LATIN_CAPITALS}][\w'’-]+(?: [{_LATIN_CAPITALS}][\w'’-]+)?\s*[,:\-–—]\s*$"
 )
 _SIGNOFF_RE = re.compile(
     r"^(thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"
@@ -213,6 +215,7 @@ def greeting_form(line: str) -> str:
     >>> greeting_form("Hi Ada,"), greeting_form("Hi <name>,")
     ('Hi <name>,', 'Hi <name>,')
     """
+    line = unicodedata.normalize("NFC", line)
     match = _GREETING_RE.match(line)
     return _mask_names(line, after=match.end() if match else 0)
 
@@ -247,13 +250,17 @@ def _signoff(lines: list[str]) -> tuple[str, str]:
 
 _NAME = rf"[{_CAPITALS}][\w'’-]*\.?"
 _SIGNED_LINE_RE = re.compile(rf"([,!.–—-]\s*){_NAME}(?:\s+{_NAME})*\s*$")
-# A name right after the formula, with no comma: "Thanks Ada!", not "Thanks Again".
-_THANKED_RE = re.compile(
-    rf"^((?i:many thanks|thanks|thank you|thx|cheers|(?:best|kind|warm) regards|best wishes"
-    rf"|regards|later|ciao)\s+)"
-    rf"(?!(?i:again|all|and|both|everyone|everybody|folks|for|in|so|team|to|very)\b)"
-    rf"{_NAME}(?:\s+{_NAME})*(?=\s*[,!.–—-]|\s*$)"
+# What a closing line says beside a name, however it is capitalised ("Thanks Again").
+_CLOSING_WORDS = frozenset(
+    """a advance again all always and any best bien bientôt both care cheers ciao cordialement
+    everybody everyone folks for forward from guys hear hearing help helps i in kind later
+    looking lot lots many me meeting much my of on over read reading regards see seeing sincerely
+    so soon speak take talk team thank thanks that the then this thx time today tomorrow to truly
+    very vous warm warmly we wishes with you your yours à""".split()
 )
+# A capitalised word or an initial with its full stop; the stop after a word is not part of it.
+_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’-])(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
+_NAMES_IN_A_ROW_RE = re.compile(r"<name>(?:\s*(?:,|&|\band\b)?\s*<name>)+")
 
 
 _NAME_RE = re.compile(rf"[–—]?\s*{_NAME}(?:\s+{_NAME}){{0,3}}")
@@ -267,7 +274,12 @@ def signoff_form(line: str) -> str:
     >>> signoff_form("Thanks Ada!"), signoff_form("Thanks Again,")
     ('Thanks <name>!', 'Thanks Again,')
     """
-    return _THANKED_RE.sub(r"\1<name>", _SIGNED_LINE_RE.sub(r"\1<name>", line))
+
+    def mask(match: re.Match) -> str:
+        return match[0] if match[0].lower() in _CLOSING_WORDS else "<name>"
+
+    masked = _CLOSING_NAME_RE.sub(mask, unicodedata.normalize("NFC", line))
+    return _NAMES_IN_A_ROW_RE.sub("<name>", masked)
 
 
 def unsigned(text: str) -> str:

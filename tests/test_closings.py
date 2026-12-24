@@ -3,7 +3,7 @@
 import pytest
 
 from penlike import features
-from penlike.profile import build_profile, compare
+from penlike.profile import blend_profiles, build_profile, compare
 
 
 def _mail(closing, greeting="Hi Ada,"):
@@ -32,6 +32,25 @@ def _form_faults(draft, profile):
         ("Yours Sincerely,", "Yours Sincerely,"),
         ("Thank You", "Thank You"),
         ("thanks in advance!", "thanks in advance!"),
+        ("Thanks, Ada!", "Thanks, <name>!"),
+        ("Thanks, Ada.", "Thanks, <name>."),
+        ("Cheers, Ada,", "Cheers, <name>,"),
+        ("Thanks again Ada", "Thanks again <name>"),
+        ("Thanks so much Ada!", "Thanks so much <name>!"),
+        ("Best Ada,", "Best <name>,"),
+        ("Take care Ada,", "Take care <name>,"),
+        ("Thanks Ada and Grace,", "Thanks <name>,"),
+        ("Thanks Ada :)", "Thanks <name> :)"),
+        ("Best, J. Orr", "Best, <name>"),
+        ("Thanks, E\u0301mile", "Thanks, <name>"),
+        ("Thanks, \u1ea4n", "Thanks, <name>"),
+        ("Thanks, Hope", "Thanks, <name>"),
+        ("Thanks! Best", "Thanks! Best"),
+        ("Cheers! Talk Soon", "Cheers! Talk Soon"),
+        ("Thanks, Everyone", "Thanks, Everyone"),
+        ("Thanks, All", "Thanks, All"),
+        ("Thanks A Lot!", "Thanks A Lot!"),
+        ("Later Today", "Later Today"),
     ],
 )
 def test_the_name_in_a_closing_line_is_masked(line, form):
@@ -42,7 +61,9 @@ def test_the_name_in_a_closing_line_is_masked(line, form):
 @pytest.mark.parametrize("name", ["Åse", "Émile Orr", "Żaneta", "Ольга", "Ada"])
 def test_a_greeting_masks_a_name_in_any_alphabet(name):
     assert features.measure(_mail("Cheers,", f"Hi {name},"))["greeting"] == "Hi <name>,"
-    assert features.measure(_mail("Cheers,", f"{name},"))["greeting"] == "<name>,"
+    alone = features.measure(_mail("Cheers,", f"{name},"))["greeting"]
+    # one word of Cyrillic and a comma may be a word of the text, as before
+    assert alone == ("" if name == "Ольга" else "<name>,")
 
 
 def test_a_closing_to_another_reader_is_one_the_author_uses():
@@ -50,6 +71,23 @@ def test_a_closing_to_another_reader_is_one_the_author_uses():
     assert profile["signoffs"] == [["Thanks, <name>", 3]]
     assert not _form_faults(_mail("Thanks, Grace"), profile)
     assert _form_faults(_mail("Yours sincerely,"), profile)
+
+
+def _loud():
+    return build_profile([features.measure(_mail("Thanks, Ada!"))] * 3)
+
+
+def test_a_line_seen_once_is_no_form_to_keep():
+    texts = [_mail("Cheers,", f"hey the tide is {'very ' * (n % 3)}w{n}") for n in range(400)]
+    profile = build_profile([features.measure(t) for t in texts])
+    assert len(profile["greetings"]) == 12
+
+
+def test_a_blend_shows_no_name_of_an_earlier_profile():
+    profile = build_profile([features.measure(_mail("Cheers,"))] * 3)
+    profile["greetings"] = [["Hi Åse,", 2], ["Hi Ada,", 1]]
+    blended = blend_profiles([("quinn", 1.0, profile)])
+    assert blended["greetings"] == [["Hi <name>,", 3]]
 
 
 def test_a_form_past_the_twelfth_is_still_known():
@@ -64,5 +102,6 @@ def test_a_profile_that_holds_names_from_before_is_still_compared():
     profile = build_profile([features.measure(_mail("Cheers,"))] * 3)
     profile["signoffs"], profile["greetings"] = [["Thanks, Ada", 2]], [["Dear Åse,", 2]]
     assert not _form_faults(_mail("Thanks, Grace", "Dear Ada,"), profile)
+    assert not _form_faults(_mail("Thanks, Grace!", "Hi Ada,"), _loud())
     (fault,) = _form_faults(_mail("Cheers,", "Dear Ada,"), profile)
     assert fault["usual"] == ["Thanks, <name>"] and "Ada" not in fault["message"]
