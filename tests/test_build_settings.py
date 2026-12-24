@@ -164,6 +164,86 @@ def test_a_parent_merged_into_its_own_part_leaves_no_register_within_itself(mode
     assert found["board"]["parent"] is None and "email.one" not in found
 
 
+def test_a_register_merged_into_a_part_of_its_part_takes_its_place(model):
+    penlike.build("quinn", files=model)
+    for name, parent in (("board", "email.one"), ("minutes", "board")):
+        ids = _some(model, "email.one")
+        penlike.register_add("quinn", name, parent=parent, ids=ids, files=model)
+    penlike.register_merge("quinn", "email.one", "minutes", files=model)
+    found = penlike.registers("quinn", files=model)["registers"]
+    assert found["minutes"]["parent"] is None and found["board"]["parent"] == "minutes"
+
+
+BROKEN = {
+    "raises": "def one(doc):\n    return doc['no such key']\n",
+    "bad name": "def one(doc):\n    return 'no/such name'\n",
+    "no name": "def one(doc):\n    return None\n",
+    "syntax": "def one(doc:\n",
+    "on loading": "raise ValueError('not today')\n",
+}
+
+
+@pytest.mark.parametrize("fault", BROKEN)
+def test_a_rule_that_fails_stops_a_verb_before_it_changes_anything(model, tmp_path, fault):
+    rules = tmp_path / "rules.py"
+    rules.write_text("def one(doc):\n    return 'short' if doc['words'] < 45 else 'long'\n")
+    penlike.build("quinn", situate=f"{rules}:one", files=model)
+    rules.write_text(BROKEN[fault])
+    before, ids = dict(model), _some(model, "long")
+    for verb in (
+        lambda: penlike.build("quinn", files=model),
+        lambda: penlike.register_add("quinn", "board", ids=ids, files=model),
+        lambda: penlike.register_merge("quinn", "short", "long", files=model),
+    ):
+        with pytest.raises(penlike.PenlikeError, match="--situate ''"):
+            verb()
+    with pytest.raises(penlike.PenlikeError) as caught:  # a rule just given is not the last one
+        penlike.build("quinn", situate=f"{rules}:one", files=model)
+    assert "last built" not in str(caught.value)
+    assert dict(model) == before
+
+
+def test_merging_with_every_text_left_out_changes_nothing(model):
+    penlike.build("quinn", files=model)
+    store = penlike.ModelStore("quinn", files=model)
+    store.write_docs([{**doc, "excluded": "by hand"} for doc in store.read_docs()])
+    before = dict(model)
+    with pytest.raises(penlike.PenlikeError, match="has no texts"):
+        penlike.register_merge("quinn", "github.reply", "github.post", files=model)
+    assert dict(model) == before
+
+
+def test_a_function_of_a_script_is_not_kept_by_name(model, monkeypatch):
+    import __main__
+
+    def filing(doc):
+        return "all"
+
+    filing.__module__, filing.__qualname__ = "__main__", "filing"
+    monkeypatch.setattr(__main__, "filing", filing, raising=False)
+    for rule in (filing, "__main__:filing"):
+        built = penlike.build("quinn", situate=rule, files=model)
+        assert "later builds will not use it" in built["text"]
+        assert penlike.ModelStore("quinn", files=model).read_model()["build"]["situate"] is None
+
+
+def test_the_result_says_which_merges_it_followed(model, tmp_path):
+    penlike.build("quinn", files=model)
+    penlike.register_merge("quinn", "github.reply", "github.post", files=model)
+    penlike.register_merge("quinn", "github.post", "email.many", files=model)
+    _gather(model, tmp_path, _later(2))
+    built = penlike.build("quinn", files=model)
+    assert "github.reply was merged into email.many" in built["text"]
+    assert _registers(model) == {"email.one", "email.many"}
+
+
+def test_zero_is_a_lam_and_the_default_rule_leaves_it(model):
+    penlike.build("quinn", lam=0, situate=RULE, files=model)
+    penlike.build("quinn", situate="", files=model)
+    kept = penlike.ModelStore("quinn", files=model).read_model()["build"]
+    assert kept["lam"] == 0 and kept["situate"] is None
+
+
 def test_a_model_from_before_builds_as_it_did(model):
     penlike.build("quinn", files=model)
     store = penlike.ModelStore("quinn", files=model)

@@ -881,10 +881,14 @@ def _nameable(rule: str | Callable) -> str | None:
     """
     if isinstance(rule, str):
         location, separator, attribute = rule.rpartition(":")
+        if location == "__main__":  # a script or a notebook: another process has another one
+            return None
         if location.endswith(".py"):  # a later build may start from another folder
             return str(Path(location).expanduser().resolve()) + separator + attribute
         return rule
     name = f"{getattr(rule, '__module__', '')}:{getattr(rule, '__qualname__', '')}"
+    if name.startswith("__main__:"):
+        return None
     try:
         return name if _sources.resolve_sourcer(name) is rule else None
     except (PenlikeError, ValueError):
@@ -902,9 +906,15 @@ def _build_settings(
 ) -> dict[str, Any]:
     """The settings of a build: those given, else those of the last build, else the defaults.
 
-    An empty ``reference`` or ``situate`` goes back to the default. Raises when the rule or
-    the reference model cannot be used, so that a verb can ask before it changes anything.
+    An empty ``reference`` or ``situate`` goes back to the default. Files every text that no
+    one placed by hand (``filed``), and raises when the rule or the reference model cannot
+    be used, so that a verb can ask before it changes anything.
     """
+    live = _live(store.read_docs())
+    if not live:
+        raise PenlikeError(
+            f"{store.name!r} has no texts; add some with: penlike gather {store.name} <source> <references>"
+        )
     last = store.read_model().get("build") or {}
     kept = {"situate": situate is None, "reference": reference is None}
     reference = last.get("reference") if reference is None else reference
@@ -914,6 +924,7 @@ def _build_settings(
     setting, profile = "situate", None
     try:
         rule = _sources.resolve_sourcer(situate) if situate else _registers.situate
+        filed = {doc["id"]: check_name(rule(dict(doc))) for doc in live if not doc.get("pinned")}
         setting = "reference"
         if reference:
             other = _store(reference, data_dir=data_dir, files=files)
@@ -922,15 +933,20 @@ def _build_settings(
                 raise PenlikeError(
                     f"the reference model {reference!r} is not built; run: penlike build {reference}"
                 )
-    except PenlikeError as error:
-        if not kept[setting]:
-            raise
+    except Exception as error:  # the rule is the user's own code: it may raise anything
+        if not kept[setting] or not (situate if setting == "situate" else reference):
+            if isinstance(error, PenlikeError) or setting == "reference":
+                raise
+            raise PenlikeError(
+                f"the filing rule {situate!r} failed: {type(error).__name__}: {error}"
+            ) from error
         raise PenlikeError(
-            f"{store.name!r} was last built with a {setting} that cannot be used now: {error}. "
+            f"{store.name!r} was last built with a {setting} that cannot be used now: "
+            f"{error or type(error).__name__}. "
             f"To go back to the default: penlike build {store.name} --{setting} ''"
-        ) from None
+        ) from error
     return {
-        "rule": rule,
+        "filed": filed,
         "reference_profile": profile,
         "lam": lam,
         "record": {
@@ -969,20 +985,19 @@ def build(
     chosen = _build_settings(
         store, reference=reference, situate=situate, lam=lam, data_dir=data_dir, files=files
     )
-    rule, lam = chosen["rule"], chosen["lam"]
+    lam = chosen["lam"]
     reference, reference_profile = chosen["record"]["reference"], chosen["reference_profile"]
     merged = store.read_model().get("merged") or {}
     all_docs = store.read_docs()
     live = _live(all_docs)
-    if not live:
-        raise PenlikeError(
-            f"{store.name!r} has no texts; add some with: penlike gather {store.name} <source> <references>"
-        )
     records = store.read_registers()
+    redirected = set()
     for doc in live:
         if not doc.get("pinned"):
-            filed = check_name(rule(doc))
+            filed = chosen["filed"][doc["id"]]
             doc["register"] = merged.get(filed, filed)
+            if filed in merged:
+                redirected.add(filed)
     measured = {doc["id"]: _measure(doc["text"]) for doc in live}
     norm = build_norm(measured.values())
     vectors = {doc_id: style_vector(m, norm["style"]) for doc_id, m in measured.items()}
@@ -1048,6 +1063,8 @@ def build(
         text += "the filing rule cannot be found again by name, so later builds will not use it\n"
     elif chosen["record"]["situate"]:
         text += f"filed by {chosen['record']['situate']}\n"
+    for rid in sorted(redirected):
+        text += f"{rid} was merged into {merged[rid]}, so its texts are filed there\n"
     text += _register_lines(records)
     rough = [rid for rid, r in records.items() if r.get("provisional") and r.get("n_docs")]
     if rough:
@@ -1256,10 +1273,15 @@ def register_merge(
         if doc.get("register") == register:
             doc.update(register=into, pinned=True)
             moved += 1
+    above = records[into].get("parent")
+    while above and above != register:
+        above = (records.get(above) or {}).get("parent")
+    if above:  # a register merged into a part of itself, however deep: the part takes its place
+        records[into]["parent"] = records[register].get("parent")
     del records[register]
-    for rid, record in records.items():
+    for record in records.values():
         if record.get("parent") == register:
-            record["parent"] = into if rid != into else None
+            record["parent"] = into
     meta = store.read_model()
     merged = {
         old: into if new == register else new for old, new in (meta.get("merged") or {}).items()
