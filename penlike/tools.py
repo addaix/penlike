@@ -25,6 +25,7 @@ from __future__ import annotations
 import functools
 import inspect
 import json
+import os
 import re
 import warnings as _warnings
 from collections import Counter
@@ -68,6 +69,7 @@ from penlike.store import (
     check_name,
     data_dir as _data_dir,
     model_names,
+    unreadable_folders,
     settings,
     write_settings,
     guide as _read_guide,
@@ -485,26 +487,39 @@ def remove(
 
     The batch files made from its texts (see ``batches``) go too. A removal that was
     stopped halfway can be repeated. Any other file in its work folder is listed under
-    ``left`` and never deleted. Hidden files, such as an editor's backups, are neither
-    deleted nor listed. The blends made from the model are listed under ``used_by``: they
+    ``left`` and never deleted, and so is a folder that cannot be read; when that folder is
+    one of the model's own, nothing is deleted and an error says so. Hidden files, such as
+    an editor's backups, are neither deleted nor listed. The blends made from the model are listed under ``used_by``: they
     stay, and cannot be used without it. A model that cannot be read is listed under
     ``unread``, since it may be one of them.
     """
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
     keys = [*store.keys(), *batch_files]
+    own = []
+    if files is None:
+        root = _data_dir(data_dir)
+        closed = unreadable_folders(root, store.prefix, store.work_prefix)
+        left = [str(root / key) for key in left] + [f"{root / key}{os.sep}" for key in closed]
+        own = [f"{root / key}{os.sep}" for key in closed
+               if key.startswith(store.prefix) and "/." not in key]  # fmt: skip
     if not keys and not left:
         store.require()
-    if files is None:
-        left = [str(_data_dir(data_dir) / key) for key in left]
     note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
     used_by, unread = _blends_using(store)
     if used_by:
         note += f"; blends that cannot be used without it: {', '.join(used_by)}"
     if unread:
         note += f"; could not read, so not checked for blends of it: {', '.join(unread)}"
+    blocked = own and (
+        f"cannot delete {model!r} while these folders cannot be read (make them readable, or "
+        f"delete them by hand): {', '.join(own)}"
+    )
+    if blocked and yes:
+        raise PenlikeError(f"{blocked}. Nothing was deleted")
     if not yes:
-        summary = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it{note}"
+        then = blocked or "repeat with --yes to do it"
+        summary = f"would delete {len(keys)} files of {model!r}; {then}{note}"
         return {
             "ok": True,
             "dry_run": True,

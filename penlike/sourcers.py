@@ -10,7 +10,9 @@ Only ``text`` is required. Every other field of :data:`penlike.base.DOC_FIELDS` 
 optional and improves what the model can do: ``date`` allows a cutoff, ``to`` and
 ``channel`` decide the register, ``is_self`` separates the author from the people
 they were talking with. ``since`` and ``until`` are hints a sourcer may use to
-fetch less; the caller applies the window again, so ignoring them is safe.
+fetch less; the caller applies the window again, so ignoring them is safe. ``limit``
+is a hint too, of how many texts are wanted *after* the caller has dropped the ones it
+does not keep: read lazily and go on, since the caller stops when it has enough.
 
 The source is a seam: :func:`resolve_sourcer` accepts a built-in name, a
 ``module:function`` reference, or a ``path/to/file.py:function`` reference, so a
@@ -76,8 +78,16 @@ _HISTORY_FILENAME = "history.jsonl"
 _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # A dispatch brief opens by naming the agent's role ("You are a reviewer", "You are
 # repo-sweep (opus, high)") and runs long; "You are right, ..." is the author typing.
-_HISTORY_BRIEF_START = re.compile(r"\AYou are (?:an? |the |[\w.-]+ \()")
+# So is "You are the one who ..." or "You are a bit ...".
+_HISTORY_BRIEF_START = re.compile(
+    r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the best[!.,]|an? (?:bit|little|lot|tad)\b)"
+    r"(?:an? |the |[\w.-]+ \()"
+)
 _HISTORY_BRIEF_MIN_WORDS = 30
+# Records of a session log that are of type "user" and that no one typed.
+_SESSION_MACHINE_FLAGS = ("isMeta", "isSidechain", "isCompactSummary")
+# How a compaction summary starts; logs of older versions have no flag for it.
+_SESSION_SUMMARY_START = "This session is being continued from a previous conversation"
 # A slash or bang command is one token after the sigil; "/srv/app/x.py fails" is prose.
 _HISTORY_COMMAND = re.compile(r"\A[/!][\w:-]+(?:\s|\Z)")
 # Claude Code's stand-ins for pasted text and images, not the author's words.
@@ -604,10 +614,44 @@ def mbox(*refs: str, me: Iterable[str] = (), **_: Any) -> Iterator[dict[str, Any
             box.close()
 
 
+def _message_key(message: Any) -> Any:
+    """What tells a message from the others: its id, or what it says when it has none."""
+    return message.id or (message.sent_at, message.author.native_id, message.text)
+
+
+def _newest_first(read: Callable[..., list], ref: str, *, limit: int | None, **options) -> Iterator:
+    """The messages of a conversation, the newest first, a longer stretch at a time.
+
+    A channel gives its most recent messages up to a number. How many of them are kept
+    (by author, by date, as new) is for the caller to say, so when it comes back for more,
+    twice as many are read, until the conversation has no more. When a longer read fails
+    (a rate limit), what was read before stands, and a warning says so.
+    """
+    if not limit:
+        yield from read(ref, limit=None, **options)
+        return
+    seen: set[Any] = set()
+    while True:
+        try:
+            batch = read(ref, limit=limit, **options)
+        except Exception as error:
+            if not seen:
+                raise
+            warnings.warn(f"{ref}: stopped at {len(seen)} messages ({error})", stacklevel=2)
+            return
+        fresh = [m for m in reversed(batch) if _message_key(m) not in seen]
+        seen.update(map(_message_key, fresh))
+        yield from fresh
+        if len(batch) < limit or not fresh:
+            return
+        limit *= 2
+
+
 def correspond(
     *refs: str,
     since: str | None = None,
     limit: int | None = None,
+    me: Iterable[str] = (),
     registry: Any = None,
     **_: Any,
 ) -> Iterator[dict[str, Any]]:
@@ -616,7 +660,13 @@ def correspond(
     Each reference is a correspond conversation reference, for example
     ``github:owner/repo#12`` or ``email:``. Any channel registered with correspond
     works, including one you add yourself. Needs ``pip install 'penlike[correspond]'``.
+    ``limit`` is how many messages are read at first: whoever iterates further is given
+    older ones, so stop at the number you want, as ``gather`` does.
+
+    A message is the author's when the channel says so, or when its sender is one of
+    ``me``: a channel read through a bot's account knows only the bot as itself.
     """
+    mine = {str(m).lower().removeprefix("@") for m in me}
     try:
         import correspond as _correspond
     except ImportError:
@@ -629,7 +679,8 @@ def correspond(
             "give at least one conversation reference, for example github:owner/repo#12"
         )
     for ref in refs:
-        for message in _correspond.read(ref, since=since, limit=limit, registry=registry):
+        read = _correspond.read
+        for message in _newest_first(read, ref, limit=limit, since=since, registry=registry):
             native = dict(message.native or {})
             channel = message.conversation.channel
             yield {
@@ -639,7 +690,7 @@ def correspond(
                 "kind": "reply" if message.reply_to else "message",
                 "title": str(native.get("subject") or native.get("title") or ""),
                 "author": message.author.handle or message.author.native_id,
-                "is_self": bool(message.author.is_self),
+                "is_self": bool(message.author.is_self) or bool(mine & _names_of(message.author)),
                 "to": native.get("to") or [],
                 "cc": native.get("cc") or [],
                 "audience": "public" if channel == "github" else None,
@@ -647,6 +698,12 @@ def correspond(
                 "url": message.url or "",
                 "ref": str(ref),
             }
+
+
+def _names_of(author: Any) -> set[str]:
+    """What a channel calls the sender of a message: a handle, an address, a number."""
+    names = {str(n).lower() for n in (author.handle, author.native_id) if n}
+    return names | {name.removeprefix("@") for name in names}
 
 
 _GITHUB_FIELDS = "body createdAt url author { login }"
@@ -753,7 +810,6 @@ def github(
         )
     types = [t for t in ("DISCUSSION", "ISSUE") if t.lower() in wanted]
     seen: set[str] = set()
-    produced = 0
     for ref in refs:
         login, _, scope = ref.partition("@")
         scoped = ""
@@ -784,22 +840,30 @@ def github(
                                 continue
                             seen.add(doc["url"])
                             yield doc
-                            produced += 1
-                            if limit and produced >= limit:
-                                return
                     if not search["pageInfo"]["hasNextPage"]:
                         break
                     after = search["pageInfo"]["endCursor"]
 
 
-def claude_sessions(*refs: str, **_: Any) -> Iterator[dict[str, Any]]:
+def claude_sessions(
+    *refs: str,
+    drop_briefs: bool = True,
+    brief_markers: Iterable[str] = _HISTORY_BRIEF_MARKERS,
+    **_: Any,
+) -> Iterator[dict[str, Any]]:
     """What the author typed to a coding agent, from saved Claude Code session logs.
 
     This is how a person writes to an agent, which is rarely how they write to
     people. It gets its own register (``agent``) and should not be the basis of a
     model meant for writing to humans.
+
+    What a machine wrote is left out: the summary that a long session goes on from, and
+    (``drop_briefs``, ``brief_markers``, as for ``history``) briefs from another agent.
+    A warning says how many briefs were left out, since a long prompt may look like one.
     """
+    markers = _markers(brief_markers)
     roots = refs or (_DEFAULT_SESSIONS_DIR,)
+    briefs = 0
     for path in _paths(roots, (".jsonl",)):
         with path.open(encoding="utf-8", errors="replace") as lines:
             for line in lines:
@@ -807,9 +871,9 @@ def claude_sessions(*refs: str, **_: Any) -> Iterator[dict[str, Any]]:
                     record = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if record.get("type") != "user" or record.get("isMeta"):
+                if not isinstance(record, dict) or record.get("type") != "user":
                     continue
-                if record.get("isSidechain"):
+                if any(record.get(flag) for flag in _SESSION_MACHINE_FLAGS):
                     continue
                 content = (record.get("message") or {}).get("content")
                 if isinstance(content, list):
@@ -822,6 +886,11 @@ def claude_sessions(*refs: str, **_: Any) -> Iterator[dict[str, Any]]:
                     continue
                 if content.lstrip().startswith(("<", "[")) or "<system-reminder>" in content:
                     continue  # harness wrappers, pasted tool output, interruptions
+                if content.lstrip().startswith(_SESSION_SUMMARY_START):
+                    continue
+                if drop_briefs and _is_brief(content.strip(), markers):
+                    briefs += 1
+                    continue
                 yield {
                     "text": content,
                     "date": record.get("timestamp"),
@@ -831,6 +900,12 @@ def claude_sessions(*refs: str, **_: Any) -> Iterator[dict[str, Any]]:
                     "is_self": True,
                     "ref": str(path),
                 }
+    if briefs:
+        warnings.warn(
+            f"left out {briefs} prompt(s) that look like briefs from another agent; "
+            "to keep them: --option drop_briefs=false",
+            stacklevel=2,
+        )
 
 
 def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:
@@ -842,6 +917,11 @@ def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:
         if parent:
             return parent
     return path.stem
+
+
+def _markers(given: str | Iterable[str]) -> tuple[str, ...]:
+    """The markers in lower case; one string is one marker, not its letters."""
+    return tuple(m.lower() for m in ([given] if isinstance(given, str) else given) if m)
 
 
 def _is_brief(text: str, markers: tuple[str, ...]) -> bool:
@@ -878,7 +958,7 @@ def history(
     installed, the first prompt read that looks like it holds a credential raises
     a warning; the texts are kept, so screen the corpus before building a model.
     """
-    markers = tuple(m.lower() for m in brief_markers)
+    markers = _markers(brief_markers)
     try:
         from config2py import has_secret
     except ImportError:
