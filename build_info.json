@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T13:37:47Z",
+  "built_at": "2026-12-24T13:51:20Z",
   "package": {
     "name": "penlike",
-    "version": "0.0.14",
+    "version": "0.0.15",
     "display_name": "penlike",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "7b1bf9978d01698b0e411a218ef137271e113971",
-    "short_commit": "7b1bf99",
+    "commit": "21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271",
+    "short_commit": "21134d3",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/7b1bf9978d01698b0e411a218ef137271e113971",
+    "commit_url": "https://github.com/addaix/penlike/commit/21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "7b1bf9978d01698b0e411a218ef137271e113971",
+    "sha": "21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51596038226",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/51596038226",
+    "run_id": "51598244804",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/51598244804",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,18 @@
   },
   "site": {
     "modules_documented": 12,
-    "objects_documented": 130
+    "objects_documented": 131
   },
   "pypi": {
     "checked": true,
     "latest": "0.0.15",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 7b1bf9978d01698b0e411a218ef137271e113971\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install penlike` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

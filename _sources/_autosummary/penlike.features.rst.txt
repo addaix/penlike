@@ -16,6 +16,7 @@ penlike.features
 
    .. autosummary::
    
+      greeting_form
       measure
       sentences_of
       signoff_form

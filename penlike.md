@@ -1,4 +1,4 @@
-> built 2026-12-24 13:37 UTC from 7b1bf99 (main) · penlike 0.0.14. Details: build_info.json
+> built 2026-12-24 13:51 UTC from 21134d3 (main) · penlike 0.0.15. Details: build_info.json
 
 # index.html.md
 
@@ -1131,12 +1131,13 @@ The word lists are English. On other languages the language-neutral features
 
 ### Functions
 
-| [`measure`](_autosummary/penlike.features.html.md#penlike.features.measure)(text)      | Measure one text.                                                                    |
-|---------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`sentences_of`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)(text) | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
-| [`signoff_form`](_autosummary/penlike.features.html.md#penlike.features.signoff_form)(line) | A closing line with the name that signs it masked, as greetings are.                 |
-| [`unsigned`](_autosummary/penlike.features.html.md#penlike.features.unsigned)(text)     | A text without the signature at its end; the closing formula stays.                  |
-| [`words_of`](_autosummary/penlike.features.html.md#penlike.features.words_of)(text)     | The words of a text, lowercased.                                                     |
+| [`greeting_form`](_autosummary/penlike.features.html.md#penlike.features.greeting_form)(line)   | A greeting line with the names in it masked.                                         |
+|------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`measure`](_autosummary/penlike.features.html.md#penlike.features.measure)(text)         | Measure one text.                                                                    |
+| [`sentences_of`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)(text)    | Split prose into sentences; a hard-wrapped line break inside a paragraph is a space. |
+| [`signoff_form`](_autosummary/penlike.features.html.md#penlike.features.signoff_form)(line)    | A closing line with the name in it, the reader's or the author's, masked.            |
+| [`unsigned`](_autosummary/penlike.features.html.md#penlike.features.unsigned)(text)        | A text without the signature at its end; the closing formula stays.                  |
+| [`words_of`](_autosummary/penlike.features.html.md#penlike.features.words_of)(text)        | The words of a text, lowercased.                                                     |
 
 ### penlike.features.FUNCTION_WORDS *= ('a', 'about', 'above', 'after', 'again', 'against', 'all', 'almost', 'also', 'although', 'always', 'am', 'among', 'an', 'and', 'another', 'any', 'anyone', 'anything', 'are', 'around', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'cannot', 'could', 'did', 'do', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'enough', 'even', 'ever', 'every', 'everyone', 'everything', 'few', 'for', 'from', 'further', 'had', 'has', 'have', 'having', 'he', 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'however', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'itself', 'just', 'least', 'less', 'many', 'may', 'me', 'might', 'more', 'most', 'much', 'must', 'my', 'myself', 'neither', 'never', 'no', 'nobody', 'none', 'nor', 'not', 'nothing', 'now', 'of', 'off', 'often', 'on', 'once', 'one', 'only', 'onto', 'or', 'other', 'others', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'perhaps', 'quite', 'rather', 'same', 'shall', 'she', 'should', 'since', 'so', 'some', 'someone', 'something', 'still', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'though', 'through', 'thus', 'to', 'too', 'toward', 'under', 'until', 'up', 'upon', 'us', 'very', 'was', 'we', 'were', 'what', 'whatever', 'when', 'where', 'whether', 'which', 'while', 'who', 'whom', 'whose', 'why', 'will', 'with', 'within', 'without', 'would', 'yet', 'you', 'your', 'yours', 'yourself')*
 
@@ -1153,6 +1154,18 @@ Habits that a text either shows or does not. A profile keeps the share of texts 
 ### penlike.features.SCALAR_FEATURES *= ('words', 'sentence_len_mean', 'sentence_len_sd', 'short_sentence_share', 'long_sentence_share', 'word_len_mean', 'long_word_share', 'paragraph_len_mean', 'lexical_diversity', 'function_word_share', 'comma_per_100w', 'semicolon_per_100w', 'colon_per_100w', 'dash_per_100w', 'parenthesis_per_100w', 'ellipsis_per_100w', 'exclamation_per_100w', 'question_per_100w', 'contraction_per_100w', 'first_singular_per_100w', 'first_plural_per_100w', 'second_person_per_100w', 'hedge_per_100w', 'intensifier_per_100w', 'allcaps_per_100w', 'emoji_per_100w', 'lowercase_start_share')*
 
 Rates and averages, one number per text. `None` when the text is too short for it.
+
+### penlike.features.greeting_form(line)
+
+A greeting line with the names in it masked.
+
+```pycon
+>>> greeting_form("Hi Ada,"), greeting_form("Hi <name>,")
+('Hi <name>,', 'Hi <name>,')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### penlike.features.measure(text)
 
@@ -1190,11 +1203,13 @@ quote or table row.
 
 ### penlike.features.signoff_form(line)
 
-A closing line with the name that signs it masked, as greetings are.
+A closing line with the name in it, the reader’s or the author’s, masked.
 
 ```pycon
 >>> signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")
 ('Best, <name>', 'Best Regards,')
+>>> signoff_form("Thanks Ada!"), signoff_form("Thanks Again,")
+('Thanks <name>!', 'Thanks Again,')
 ```
 
 * **Return type:**
@@ -2283,18 +2298,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 13:37 UTC** from commit 7b1bf99 on branch main, for **penlike 0.0.14** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:51 UTC** from commit 21134d3 on branch main, for **penlike 0.0.15** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install penlike` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7b1bf9978d01698b0e411a218ef137271e113971 |
+| Commit              | 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2305,9 +2318,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51596038226                                                                   |
+| Run          | 51598244804                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 7b1bf9978d01698b0e411a218ef137271e113971 (in the history of the built commit) |
+| Event commit | 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271 (in the history of the built commit) |
 
 ## Tools
 
@@ -2332,13 +2345,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.15, newer than the documented version (0.0.14).
+Latest release: 0.0.15, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 7b1bf9978d01698b0e411a218ef137271e113971
+git checkout 21134d3dc1d6a3230aecbc2d0bdeb0b58aacd271
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

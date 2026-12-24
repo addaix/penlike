@@ -97,6 +97,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#penlike.features.FUNCTION_WORDS"><code class="docutils literal notranslate"><span class="pre">FUNCTION_WORDS</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.PRESENCE_FEATURES"><code class="docutils literal notranslate"><span class="pre">PRESENCE_FEATURES</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.SCALAR_FEATURES"><code class="docutils literal notranslate"><span class="pre">SCALAR_FEATURES</span></code></a></li>
+<li><a class="reference internal" href="#penlike.features.greeting_form"><code class="docutils literal notranslate"><span class="pre">greeting_form()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.measure"><code class="docutils literal notranslate"><span class="pre">measure()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.sentences_of"><code class="docutils literal notranslate"><span class="pre">sentences_of()</span></code></a></li>
 <li><a class="reference internal" href="#penlike.features.signoff_form"><code class="docutils literal notranslate"><span class="pre">signoff_form()</span></code></a></li>
@@ -177,19 +178,22 @@ and openings and closings are where an individual is most recognisable.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.measure" title="penlike.features.measure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.greeting_form" title="penlike.features.greeting_form"><code class="xref py py-obj docutils literal notranslate"><span class="pre">greeting_form</span></code></a>(line)</p></td>
+<td><p>A greeting line with the names in it masked.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.measure" title="penlike.features.measure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure</span></code></a>(text)</p></td>
 <td><p>Measure one text.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.sentences_of" title="penlike.features.sentences_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sentences_of</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.sentences_of" title="penlike.features.sentences_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sentences_of</span></code></a>(text)</p></td>
 <td><p>Split prose into sentences; a hard-wrapped line break inside a paragraph is a space.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.signoff_form" title="penlike.features.signoff_form"><code class="xref py py-obj docutils literal notranslate"><span class="pre">signoff_form</span></code></a>(line)</p></td>
-<td><p>A closing line with the name that signs it masked, as greetings are.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.signoff_form" title="penlike.features.signoff_form"><code class="xref py py-obj docutils literal notranslate"><span class="pre">signoff_form</span></code></a>(line)</p></td>
+<td><p>A closing line with the name in it, the reader's or the author's, masked.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.unsigned" title="penlike.features.unsigned"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unsigned</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.unsigned" title="penlike.features.unsigned"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unsigned</span></code></a>(text)</p></td>
 <td><p>A text without the signature at its end; the closing formula stays.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#penlike.features.words_of" title="penlike.features.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(text)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#penlike.features.words_of" title="penlike.features.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(text)</p></td>
 <td><p>The words of a text, lowercased.</p></td>
 </tr>
 </tbody>
@@ -217,6 +221,21 @@ register far more than on the topic.</p>
 <dt class="sig sig-object py" id="penlike.features.SCALAR_FEATURES">
 <span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">SCALAR_FEATURES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('words',</span> <span class="pre">'sentence_len_mean',</span> <span class="pre">'sentence_len_sd',</span> <span class="pre">'short_sentence_share',</span> <span class="pre">'long_sentence_share',</span> <span class="pre">'word_len_mean',</span> <span class="pre">'long_word_share',</span> <span class="pre">'paragraph_len_mean',</span> <span class="pre">'lexical_diversity',</span> <span class="pre">'function_word_share',</span> <span class="pre">'comma_per_100w',</span> <span class="pre">'semicolon_per_100w',</span> <span class="pre">'colon_per_100w',</span> <span class="pre">'dash_per_100w',</span> <span class="pre">'parenthesis_per_100w',</span> <span class="pre">'ellipsis_per_100w',</span> <span class="pre">'exclamation_per_100w',</span> <span class="pre">'question_per_100w',</span> <span class="pre">'contraction_per_100w',</span> <span class="pre">'first_singular_per_100w',</span> <span class="pre">'first_plural_per_100w',</span> <span class="pre">'second_person_per_100w',</span> <span class="pre">'hedge_per_100w',</span> <span class="pre">'intensifier_per_100w',</span> <span class="pre">'allcaps_per_100w',</span> <span class="pre">'emoji_per_100w',</span> <span class="pre">'lowercase_start_share')</span></span><a class="headerlink" href="#penlike.features.SCALAR_FEATURES" title="Link to this definition">#</a></dt>
 <dd><p>Rates and averages, one number per text. <code class="docutils literal notranslate"><span class="pre">None</span></code> when the text is too short for it.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="penlike.features.greeting_form">
+<span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">greeting_form</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#greeting_form"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.greeting_form" title="Link to this definition">#</a></dt>
+<dd><p>A greeting line with the names in it masked.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">greeting_form</span><span class="p">(</span><span class="s2">"Hi Ada,"</span><span class="p">),</span> <span class="n">greeting_form</span><span class="p">(</span><span class="s2">"Hi &lt;name&gt;,"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('Hi &lt;name&gt;,', 'Hi &lt;name&gt;,')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -260,9 +279,11 @@ quote or table row.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="penlike.features.signoff_form">
 <span class="sig-prename descclassname"><span class="pre">penlike.features.</span></span><span class="sig-name descname"><span class="pre">signoff_form</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/penlike/features.html#signoff_form"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#penlike.features.signoff_form" title="Link to this definition">#</a></dt>
-<dd><p>A closing line with the name that signs it masked, as greetings are.</p>
+<dd><p>A closing line with the name in it, the reader’s or the author’s, masked.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Best, Quinn Avery"</span><span class="p">),</span> <span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Best Regards,"</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">('Best, &lt;name&gt;', 'Best Regards,')</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Thanks Ada!"</span><span class="p">),</span> <span class="n">signoff_form</span><span class="p">(</span><span class="s2">"Thanks Again,"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">('Thanks &lt;name&gt;!', 'Thanks Again,')</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -349,7 +370,7 @@ A name anywhere else in the text stays.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=544df88d"></script>
+      <script src="../_static/documentation_options.js?v=f0357c94"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
