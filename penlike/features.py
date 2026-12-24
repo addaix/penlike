@@ -253,13 +253,13 @@ _SIGNED_LINE_RE = re.compile(rf"([,!.–—-]\s*){_NAME}(?:\s+{_NAME})*\s*$")
 # What a closing line says beside a name, however it is capitalised ("Thanks Again").
 _CLOSING_WORDS = frozenset(
     """a advance again all always and any best bien bientôt both care cheers ciao cordialement
-    everybody everyone folks for forward from guys hear hearing help helps i in kind later
-    looking lot lots many me meeting much my of on over read reading regards see seeing sincerely
+    everybody everyone everything faithfully folks for forward from guys hear hearing help
+    helps i in indeed kind later looking lot lots luck many mate me meeting much my of on over read reading regards see seeing sincerely
     so soon speak take talk team thank thanks that the then this thx time today tomorrow to truly
     very vous warm warmly we wishes with you your yours à""".split()
 )
 # A capitalised word or an initial with its full stop; the stop after a word is not part of it.
-_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’-])(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
+_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’])(?<!\w-)(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
 _NAMES_IN_A_ROW_RE = re.compile(r"<name>(?:\s*(?:,|&|\band\b)?\s*<name>)+")
 
 
@@ -278,7 +278,14 @@ def signoff_form(line: str) -> str:
     def mask(match: re.Match) -> str:
         return match[0] if match[0].lower() in _CLOSING_WORDS else "<name>"
 
-    masked = _CLOSING_NAME_RE.sub(mask, unicodedata.normalize("NFC", line))
+    line = unicodedata.normalize("NFC", line)
+    formula = _SIGNOFF_RE.match(line)  # "Hope this helps" stays, though Hope is a name
+    start = formula.end() if formula else 0
+    masked, at = line[:start], start
+    for smiley in [*_EMOJI_RE.finditer(line, start), None]:  # the D of ":D" is nobody
+        end = smiley.start() if smiley else len(line)
+        masked += _CLOSING_NAME_RE.sub(mask, line[at:end]) + (smiley[0] if smiley else "")
+        at = smiley.end() if smiley else end
     return _NAMES_IN_A_ROW_RE.sub("<name>", masked)
 
 
