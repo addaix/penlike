@@ -921,33 +921,47 @@ def _build_settings(
     situate = last.get("situate") if situate is None else situate
     if lam is None:
         lam = last.get("lam", _registers.DEFAULT_LAM)
-    setting, profile = "situate", None
-    try:
+
+    def file_texts() -> dict[str, str]:
         rule = _sources.resolve_sourcer(situate) if situate else _registers.situate
-        filed = {doc["id"]: check_name(rule(dict(doc))) for doc in live if not doc.get("pinned")}
-        setting = "reference"
-        if reference:
-            other = _store(reference, data_dir=data_dir, files=files)
-            profile = (other.read_profile(_NORM) or {}).get("profile")
-            if not profile:
-                raise PenlikeError(
-                    f"the reference model {reference!r} is not built; run: penlike build {reference}"
-                )
-    except Exception as error:  # the rule is the user's own code: it may raise anything
-        if not kept[setting] or not (situate if setting == "situate" else reference):
-            if isinstance(error, PenlikeError) or setting == "reference":
-                raise
+        return {doc["id"]: check_name(rule(dict(doc))) for doc in live if not doc.get("pinned")}
+
+    def reference_profile() -> dict[str, Any] | None:
+        if not reference:
+            return None
+        other = _store(reference, data_dir=data_dir, files=files)
+        profile = (other.read_profile(_NORM) or {}).get("profile")
+        if not profile:
             raise PenlikeError(
-                f"the filing rule {situate!r} failed: {type(error).__name__}: {error}"
-            ) from error
+                f"the reference model {reference!r} is not built; run: penlike build {reference}"
+            )
+        return profile
+
+    found, gone = {}, {}
+    for setting, value, find in (
+        ("situate", situate, file_texts),
+        ("reference", reference, reference_profile),
+    ):
+        try:
+            found[setting] = find()
+        except Exception as error:  # the rule is the user's own code: it may raise anything
+            said = str(error) or type(error).__name__
+            if kept[setting] and value:
+                gone[setting] = f"the {setting} {value!r} cannot be used now: {said}"
+            elif isinstance(error, PenlikeError) or setting == "reference":
+                raise
+            else:
+                rule = f"the filing rule {value!r}" if value else "the default filing rule"
+                raise PenlikeError(f"{rule} failed: {type(error).__name__}: {error}") from error
+    if gone:
+        flags = " ".join(f"--{setting} ''" for setting in gone)
         raise PenlikeError(
-            f"{store.name!r} was last built with a {setting} that cannot be used now: "
-            f"{error or type(error).__name__}. "
-            f"To go back to the default: penlike build {store.name} --{setting} ''"
-        ) from error
+            f"{store.name!r} was last built with other settings, and {'; '.join(gone.values())}. "
+            f"To go back to the default: penlike build {store.name} {flags}"
+        )
     return {
-        "filed": filed,
-        "reference_profile": profile,
+        "filed": found["situate"],
+        "reference_profile": found["reference"],
         "lam": lam,
         "record": {
             "reference": reference or None,
@@ -1273,11 +1287,14 @@ def register_merge(
         if doc.get("register") == register:
             doc.update(register=into, pinned=True)
             moved += 1
-    above = records[into].get("parent")
-    while above and above != register:
+    above, seen = records[into].get("parent"), {into}
+    while above and above != register and above not in seen:
+        seen.add(above)
         above = (records.get(above) or {}).get("parent")
-    if above:  # a register merged into a part of itself, however deep: the part takes its place
+    if above == register:  # merged into a part of itself, however deep: the part takes its place
         records[into]["parent"] = records[register].get("parent")
+    elif above:  # an earlier version could leave a register within itself
+        records[into]["parent"] = None
     del records[register]
     for record in records.values():
         if record.get("parent") == register:

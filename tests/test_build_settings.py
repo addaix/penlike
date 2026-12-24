@@ -203,6 +203,29 @@ def test_a_rule_that_fails_stops_a_verb_before_it_changes_anything(model, tmp_pa
     assert dict(model) == before
 
 
+def test_when_both_settings_are_gone_one_command_goes_back(model, tmp_path):
+    rules = tmp_path / "rules.py"
+    rules.write_text("def one(doc):\n    return 'everything'\n")
+    penlike.build("quinn", situate=f"{rules}:one", reference="others", files=model)
+    rules.unlink()
+    penlike.remove("others", yes=True, files=model)
+    with pytest.raises(penlike.PenlikeError, match="quinn --situate '' --reference ''"):
+        penlike.build("quinn", files=model)
+    penlike.build("quinn", situate="", reference="", files=model)
+    assert "email.one" in _registers(model)
+
+
+def test_a_register_an_earlier_version_left_within_itself_can_be_merged_into(model):
+    penlike.build("quinn", files=model)
+    store = penlike.ModelStore("quinn", files=model)
+    records = store.read_registers()
+    records["github.post"]["parent"] = "github.post"
+    store.write_registers(records)
+    penlike.register_merge("quinn", "github.reply", "github.post", files=model)
+    found = penlike.registers("quinn", files=model)["registers"]
+    assert found["github.post"]["parent"] is None and "github.reply" not in found
+
+
 def test_merging_with_every_text_left_out_changes_nothing(model):
     penlike.build("quinn", files=model)
     store = penlike.ModelStore("quinn", files=model)
