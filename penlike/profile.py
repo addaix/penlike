@@ -33,6 +33,7 @@ from penlike.features import (
     FUNCTION_WORDS,
     PRESENCE_FEATURES,
     SCALAR_FEATURES,
+    greeting_form,
     signoff_form,
     words_of,
 )
@@ -84,6 +85,8 @@ FUNCTION_WORD_MIN_WORDS = 100
 _Z_CLIP = 3.0
 _MIN_DOCS_FOR_SPREAD = 5
 _MIN_DOCS_FOR_HABIT = 10
+#: Greetings and closings kept in a profile: the first few always, the others if they recur.
+_TOP_FORMS, _MAX_FORMS, _FEW_WORDS = 12, 200, 4
 _RARE_SHARE = 0.05
 _USUAL_SHARE = 0.9
 
@@ -287,9 +290,18 @@ def build_profile(
         else {}
     )
 
-    def forms(key: str) -> list[list[Any]]:
-        counted = Counter(m[key] for m in measurements if m.get(key))
-        return [[form, count] for form, count in counted.most_common(12)]
+    def named(form: str) -> bool:
+        return "<name>" in form and len(form.split()) <= _FEW_WORDS
+
+    def forms(key: str, *, limit: int = _MAX_FORMS) -> list[list[Any]]:
+        """The forms most used, and past the first twelve those used more than once or short
+        and with a name: a line that opens a single text with "hey" is that text, not a form."""
+        counted = Counter(m[key] for m in measurements if m.get(key)).most_common(limit)
+        return [
+            [form, n]
+            for i, (form, n) in enumerate(counted)
+            if i < _TOP_FORMS or n > 1 or named(form)
+        ]
 
     totals: Counter[str] = Counter()
     phrase_docs: Counter[str] = Counter()
@@ -317,7 +329,7 @@ def build_profile(
         "presence": presence,
         "greetings": forms("greeting"),
         "signoffs": forms("signoff"),
-        "signatures": forms("signature"),
+        "signatures": forms("signature", limit=_TOP_FORMS),
         "function_words": function_words,
         "phrases": phrases,
         "openers": openers,
@@ -433,7 +445,9 @@ def blend_profiles(
         for label, weight, profile in sources:
             names = {w for f, _ in profile.get("signatures") or [] for w in words_of(f)}
             for form, seen in profile.get(key) or []:
-                if key == "signoffs":
+                if key == "greetings":
+                    form = greeting_form(form)
+                elif key == "signoffs":
                     form = signoff_form(form)
                 elif key == "phrases" and names & set(form.split()):
                     continue
@@ -711,9 +725,10 @@ def compare(
                 }
             )
     for key, label in (("greeting", "greeting"), ("signoff", "closing formula")):
-        form, known = measured.get(key), [f for f, _ in profile.get(f"{key}s", [])]
-        if blended and form and key == "signoff":
-            form = signoff_form(form)
+        # a profile built by an earlier version may hold forms with their names
+        masked = greeting_form if key == "greeting" else signoff_form
+        form = masked(measured.get(key) or "")
+        known = list(dict.fromkeys(masked(f) for f, _ in profile.get(f"{key}s", [])))
         if form and known and form not in known:
             discrepancies.append(
                 {
