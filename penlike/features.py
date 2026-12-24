@@ -259,7 +259,7 @@ _CLOSING_WORDS = frozenset(
     very vous warm warmly we wishes with you your yours à""".split()
 )
 # A capitalised word or an initial with its full stop; the stop after a word is not part of it.
-_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’])(?<!\w-)(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
+_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’])(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
 _NAMES_IN_A_ROW_RE = re.compile(r"<name>(?:\s*(?:,|&|\band\b)?\s*<name>)+")
 
 
