@@ -33,6 +33,7 @@ from penlike.features import (
     FUNCTION_WORDS,
     PRESENCE_FEATURES,
     SCALAR_FEATURES,
+    greeting_form,
     signoff_form,
     words_of,
 )
@@ -287,9 +288,9 @@ def build_profile(
         else {}
     )
 
-    def forms(key: str) -> list[list[Any]]:
+    def forms(key: str, *, limit: int | None = None) -> list[list[Any]]:
         counted = Counter(m[key] for m in measurements if m.get(key))
-        return [[form, count] for form, count in counted.most_common(12)]
+        return [[form, count] for form, count in counted.most_common(limit)]
 
     totals: Counter[str] = Counter()
     phrase_docs: Counter[str] = Counter()
@@ -317,7 +318,7 @@ def build_profile(
         "presence": presence,
         "greetings": forms("greeting"),
         "signoffs": forms("signoff"),
-        "signatures": forms("signature"),
+        "signatures": forms("signature", limit=12),
         "function_words": function_words,
         "phrases": phrases,
         "openers": openers,
@@ -711,9 +712,10 @@ def compare(
                 }
             )
     for key, label in (("greeting", "greeting"), ("signoff", "closing formula")):
-        form, known = measured.get(key), [f for f, _ in profile.get(f"{key}s", [])]
-        if blended and form and key == "signoff":
-            form = signoff_form(form)
+        # a profile built by an earlier version may hold forms with their names
+        masked = greeting_form if key == "greeting" else signoff_form
+        form = masked(measured.get(key) or "")
+        known = list(dict.fromkeys(masked(f) for f, _ in profile.get(f"{key}s", [])))
         if form and known and form not in known:
             discrepancies.append(
                 {

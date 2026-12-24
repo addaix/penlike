@@ -29,6 +29,7 @@ __all__ = [
     "FUNCTION_WORDS",
     "PRESENCE_FEATURES",
     "SCALAR_FEATURES",
+    "greeting_form",
     "measure",
     "sentences_of",
     "signoff_form",
@@ -67,6 +68,10 @@ _FIRST_SINGULAR = frozenset("i me my mine myself".split())
 _FIRST_PLURAL = frozenset("we us our ours ourselves".split())
 _SECOND_PERSON = frozenset("you your yours yourself yourselves".split())
 
+# Capital letters of the alphabets with two cases (Latin, Greek, Cyrillic, Armenian), for use
+# inside a character class: a name may start with any of them.
+_CAPITALS = "".join(c for c in map(chr, range(0x560)) if c.isupper())
+
 _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+(?=[\"'(\[]?[A-Z0-9])|\n+")
 # A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a
@@ -85,7 +90,9 @@ _GREETING_RE = re.compile(
     r"|bonjour|salut|hola|ciao|yo)\b",
     re.IGNORECASE,
 )
-_NAME_ONLY_GREETING_RE = re.compile(r"^[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?\s*[,:\-–—]\s*$")
+_NAME_ONLY_GREETING_RE = re.compile(
+    rf"^[{_CAPITALS}][\w'’-]+(?: [{_CAPITALS}][\w'’-]+)?\s*[,:\-–—]\s*$"
+)
 _SIGNOFF_RE = re.compile(
     r"^(thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"
     r"|regards|best regards|kind regards|warm regards|warmly|sincerely|yours"
@@ -195,8 +202,19 @@ def _moving_average_ttr(words: list[str], window: int) -> float | None:
 def _mask_names(line: str, *, after: int) -> str:
     """Replace the capitalised words after the first ``after`` characters with ``<name>``."""
     head, tail = line[:after], line[after:]
-    tail = re.sub(r"[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*", "<name>", tail)
+    name = rf"[{_CAPITALS}][\w'’-]+(?:\s+[{_CAPITALS}][\w'’-]+)*"
+    tail = re.sub(name, "<name>", tail)
     return head + tail
+
+
+def greeting_form(line: str) -> str:
+    """A greeting line with the names in it masked.
+
+    >>> greeting_form("Hi Ada,"), greeting_form("Hi <name>,")
+    ('Hi <name>,', 'Hi <name>,')
+    """
+    match = _GREETING_RE.match(line)
+    return _mask_names(line, after=match.end() if match else 0)
 
 
 def _greeting(lines: list[str]) -> str:
@@ -206,16 +224,12 @@ def _greeting(lines: list[str]) -> str:
     first = lines[0].strip()
     if len(first.split()) > 6:
         return ""
-    match = _GREETING_RE.match(first)
-    if match:
-        return _mask_names(first, after=match.end())
-    if _NAME_ONLY_GREETING_RE.match(first) and len(lines) > 1:
-        return _mask_names(first, after=0)
-    return ""
+    alone = _NAME_ONLY_GREETING_RE.match(first) and len(lines) > 1
+    return greeting_form(first) if alone or _GREETING_RE.match(first) else ""
 
 
 def _signoff(lines: list[str]) -> tuple[str, str]:
-    """The closing formula and the signature form, from the last few lines."""
+    """The closing formula, a name on its line masked, and the signature, from the last lines."""
     tail = [line.strip() for line in lines[-4:]]
     for index, line in enumerate(tail):
         if len(line.split()) <= 5 and _SIGNOFF_RE.match(line):
@@ -223,7 +237,7 @@ def _signoff(lines: list[str]) -> tuple[str, str]:
             signature = ""
             if after and len(after[0].split()) <= 3 and after[0][:1].isupper():
                 signature = after[0]
-            return line, signature
+            return signoff_form(line), signature
     last = tail[-1] if tail else ""
     if last and len(last.split()) <= 2 and last[:1].isupper() and last[-1:].isalpha():
         if len(lines) > 2:
@@ -231,19 +245,29 @@ def _signoff(lines: list[str]) -> tuple[str, str]:
     return "", ""
 
 
-_SIGNED_LINE_RE = re.compile(r"([,!.–—-]\s*)[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?)*\s*$")
+_NAME = rf"[{_CAPITALS}][\w'’-]*\.?"
+_SIGNED_LINE_RE = re.compile(rf"([,!.–—-]\s*){_NAME}(?:\s+{_NAME})*\s*$")
+# A name right after the formula, with no comma: "Thanks Ada!", not "Thanks Again".
+_THANKED_RE = re.compile(
+    rf"^((?i:many thanks|thanks|thank you|thx|cheers|(?:best|kind|warm) regards|best wishes"
+    rf"|regards|later|ciao)\s+)"
+    rf"(?!(?i:again|all|and|both|everyone|everybody|folks|for|in|so|team|to|very)\b)"
+    rf"{_NAME}(?:\s+{_NAME})*(?=\s*[,!.–—-]|\s*$)"
+)
 
 
-_NAME_RE = re.compile(r"[–—]?\s*[A-Z][\w'’-]*\.?(?:\s+[A-Z][\w'’-]*\.?){0,3}")
+_NAME_RE = re.compile(rf"[–—]?\s*{_NAME}(?:\s+{_NAME}){{0,3}}")
 
 
 def signoff_form(line: str) -> str:
-    """A closing line with the name that signs it masked, as greetings are.
+    """A closing line with the name in it, the reader's or the author's, masked.
 
     >>> signoff_form("Best, Quinn Avery"), signoff_form("Best Regards,")
     ('Best, <name>', 'Best Regards,')
+    >>> signoff_form("Thanks Ada!"), signoff_form("Thanks Again,")
+    ('Thanks <name>!', 'Thanks Again,')
     """
-    return _SIGNED_LINE_RE.sub(r"\1<name>", line)
+    return _THANKED_RE.sub(r"\1<name>", _SIGNED_LINE_RE.sub(r"\1<name>", line))
 
 
 def unsigned(text: str) -> str:
