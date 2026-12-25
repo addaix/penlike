@@ -95,6 +95,16 @@ quote or table row.
 ['one sentence wrapped across lines.', 'Next.', '- item']
 ```
 
+A sentence starts with a capital, a digit or a letter of a script without capitals.
+A lower-case letter starts one only in a text whose writer mostly starts so:
+
+```pycon
+>>> sentences_of("ok. it's the cache, e.g. the old one. can you look?")
+['ok.', "it's the cache, e.g. the old one.", 'can you look?']
+>>> sentences_of("He asked why? and left. Nobody knew.")
+['He asked why? and left.', 'Nobody knew.']
+```
+
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 

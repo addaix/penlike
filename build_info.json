@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T13:55:29Z",
+  "built_at": "2026-12-25T08:10:07Z",
   "package": {
     "name": "penlike",
-    "version": "0.0.16",
+    "version": "0.0.18",
     "display_name": "penlike",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "b8c01553db51a9079307ef5f7ec036a5613322d5",
-    "short_commit": "b8c0155",
+    "commit": "b8780d1763864247dedd36fd3d35efe3293ca593",
+    "short_commit": "b8780d1",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.18"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/b8c01553db51a9079307ef5f7ec036a5613322d5",
+    "commit_url": "https://github.com/addaix/penlike/commit/b8780d1763864247dedd36fd3d35efe3293ca593",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "b8c01553db51a9079307ef5f7ec036a5613322d5",
+    "sha": "f13f8219a1381aefab00e213e3b31f9f98e21890",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51598761528",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/51598761528",
+    "run_id": "51752583808",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/51752583808",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +62,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.15",
-    "relation": "ahead",
+    "latest": "0.0.18",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout b8c01553db51a9079307ef5f7ec036a5613322d5\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout b8780d1763864247dedd36fd3d35efe3293ca593\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.16) is ahead of the latest release on PyPI (0.0.15): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

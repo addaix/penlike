@@ -269,6 +269,14 @@ quote or table row.</p>
 </span><span data-line="4"><span class="go">['one sentence wrapped across lines.', 'Next.', '- item']</span>
 </span></pre></div>
 </div>
+<p>A sentence starts with a capital, a digit or a letter of a script without capitals.
+A lower-case letter starts one only in a text whose writer mostly starts so:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">sentences_of</span><span class="p">(</span><span class="s2">"ok. it's the cache, e.g. the old one. can you look?"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">['ok.', "it's the cache, e.g. the old one.", 'can you look?']</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">sentences_of</span><span class="p">(</span><span class="s2">"He asked why? and left. Nobody knew."</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">['He asked why? and left.', 'Nobody knew.']</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
@@ -370,7 +378,7 @@ A name anywhere else in the text stays.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c7cdf6fe"></script>
+      <script src="../_static/documentation_options.js?v=8bafd125"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

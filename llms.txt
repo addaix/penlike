@@ -19,7 +19,7 @@
 - [penlike.store](_autosummary/penlike.store.html.md): Where models live, and the one object that reads and writes them.
 - [penlike.tools](_autosummary/penlike.tools.html.md): The verbs: every operation penlike offers, as plain functions returning JSON-ready dicts.
 - [For AI agents](ai-agents.html.md): penlike ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 13:55 UTC from commit b8c0155 on branch main, for penlike...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 08:10 UTC from commit b8780d1 on branch main, for penlike...
 
 ## Optional
 

@@ -1,4 +1,4 @@
-> built 2026-12-24 13:55 UTC from b8c0155 (main) · penlike 0.0.16. Details: build_info.json
+> built 2026-12-25 08:10 UTC from b8780d1 (main) · penlike 0.0.18. Details: build_info.json
 
 # index.html.md
 
@@ -1205,6 +1205,16 @@ quote or table row.
 ['one sentence wrapped across lines.', 'Next.', '- item']
 ```
 
+A sentence starts with a capital, a digit or a letter of a script without capitals.
+A lower-case letter starts one only in a text whose writer mostly starts so:
+
+```pycon
+>>> sentences_of("ok. it's the cache, e.g. the old one. can you look?")
+['ok.', "it's the cache, e.g. the old one.", 'can you look?']
+>>> sentences_of("He asked why? and left. Nobody knew.")
+['He asked why? and left.', 'Nobody knew.']
+```
+
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
@@ -1357,9 +1367,10 @@ produced: thresholds set for one distance mean nothing for another.
 
 What each feature is called when speaking to a writer.
 
-### penlike.profile.NORM_FORMAT *= 1*
+### penlike.profile.NORM_FORMAT *= 2*
 
-The version of the stored figures. It changes when their layout does.
+The version of the stored figures. It changes when their layout does, or how they are
+counted (2: where a sentence starts, see [`penlike.features.sentences_of()`](_autosummary/penlike.features.html.md#penlike.features.sentences_of)).
 
 ### penlike.profile.VECTOR_FEATURES *= ('log_words', 'sentence_len_mean', 'sentence_len_sd', 'short_sentence_share', 'long_sentence_share', 'word_len_mean', 'long_word_share', 'paragraph_len_mean', 'lexical_diversity', 'function_word_share', 'comma_per_100w', 'semicolon_per_100w', 'colon_per_100w', 'dash_per_100w', 'parenthesis_per_100w', 'ellipsis_per_100w', 'exclamation_per_100w', 'question_per_100w', 'contraction_per_100w', 'first_singular_per_100w', 'first_plural_per_100w', 'second_person_per_100w', 'hedge_per_100w', 'intensifier_per_100w', 'allcaps_per_100w', 'emoji_per_100w', 'lowercase_start_share', 'has_greeting', 'has_signoff', 'has_list', 'has_code')*
 
@@ -2305,20 +2316,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 13:55 UTC** from commit b8c0155 on branch main, for **penlike 0.0.16** (from pyproject.toml).
+This documentation was built on **2026-12-25 08:10 UTC** from commit b8780d1 on branch main, for **penlike 0.0.18** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.16) is ahead of the latest release on PyPI (0.0.15): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b8c01553db51a9079307ef5f7ec036a5613322d5 |
+| Commit              | b8780d1763864247dedd36fd3d35efe3293ca593 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.18                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/penlike        |
 
@@ -2327,9 +2336,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51598761528                                                                   |
+| Run          | 51752583808                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | b8c01553db51a9079307ef5f7ec036a5613322d5 (in the history of the built commit) |
+| Event commit | f13f8219a1381aefab00e213e3b31f9f98e21890 (in the history of the built commit) |
 
 ## Tools
 
@@ -2354,13 +2363,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.15, older than the documented version (0.0.16).
+Latest release: 0.0.18, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout b8c01553db51a9079307ef5f7ec036a5613322d5
+git checkout b8780d1763864247dedd36fd3d35efe3293ca593
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -57,9 +57,10 @@ produced: thresholds set for one distance mean nothing for another.
 
 What each feature is called when speaking to a writer.
 
-### penlike.profile.NORM_FORMAT *= 1*
+### penlike.profile.NORM_FORMAT *= 2*
 
-The version of the stored figures. It changes when their layout does.
+The version of the stored figures. It changes when their layout does, or how they are
+counted (2: where a sentence starts, see [`penlike.features.sentences_of()`](penlike.features.html.md#penlike.features.sentences_of)).
 
 ### penlike.profile.VECTOR_FEATURES *= ('log_words', 'sentence_len_mean', 'sentence_len_sd', 'short_sentence_share', 'long_sentence_share', 'word_len_mean', 'long_word_share', 'paragraph_len_mean', 'lexical_diversity', 'function_word_share', 'comma_per_100w', 'semicolon_per_100w', 'colon_per_100w', 'dash_per_100w', 'parenthesis_per_100w', 'ellipsis_per_100w', 'exclamation_per_100w', 'question_per_100w', 'contraction_per_100w', 'first_singular_per_100w', 'first_plural_per_100w', 'second_person_per_100w', 'hedge_per_100w', 'intensifier_per_100w', 'allcaps_per_100w', 'emoji_per_100w', 'lowercase_start_share', 'has_greeting', 'has_signoff', 'has_list', 'has_code')*
 
