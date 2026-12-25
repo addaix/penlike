@@ -78,9 +78,12 @@ _HISTORY_FILENAME = "history.jsonl"
 _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # A dispatch brief opens by naming the agent's role ("You are a reviewer", "You are
 # repo-sweep (opus, high)") and runs long; "You are right, ..." is the author typing.
-# So is "You are the one who ..." or "You are a bit ...".
+# So is "You are the one who ...", "You are the only person who ...", "You are a bit ..." or
+# "You are a few commits behind ...".
 _HISTORY_BRIEF_START = re.compile(
-    r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the best[!.,]|an? (?:bit|little|lot|tad)\b)"
+    r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the only (?:person|human) (?:who|that|I)\b"
+    r"|the best[!.,]|an? (?:bit|little|lot|tad)\b|an? (?:(?:few|couple|couple of|dozen|good|single|whole|full) )*"
+    r"(?:commit|release|version|step|minute|hour|day|week|month|year)s? (?:behind|ahead)\b)"
     r"(?:an? |the |[\w.-]+ \()"
 )
 _HISTORY_BRIEF_MIN_WORDS = 30
@@ -864,48 +867,56 @@ def claude_sessions(
     markers = _markers(brief_markers)
     roots = refs or (_DEFAULT_SESSIONS_DIR,)
     briefs = 0
-    for path in _paths(roots, (".jsonl",)):
-        with path.open(encoding="utf-8", errors="replace") as lines:
-            for line in lines:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(record, dict) or record.get("type") != "user":
-                    continue
-                if any(record.get(flag) for flag in _SESSION_MACHINE_FLAGS):
-                    continue
-                content = (record.get("message") or {}).get("content")
-                if isinstance(content, list):
-                    content = "\n".join(
-                        block.get("text", "")
-                        for block in content
-                        if isinstance(block, dict) and block.get("type") == "text"
-                    )
-                if not isinstance(content, str) or not content.strip():
-                    continue
-                if content.lstrip().startswith(("<", "[")) or "<system-reminder>" in content:
-                    continue  # harness wrappers, pasted tool output, interruptions
-                if content.lstrip().startswith(_SESSION_SUMMARY_START):
-                    continue
-                if drop_briefs and _is_brief(content.strip(), markers):
-                    briefs += 1
-                    continue
-                yield {
-                    "text": content,
-                    "date": record.get("timestamp"),
-                    "channel": "agent",
-                    "kind": "prompt",
-                    "audience": "agent",
-                    "is_self": True,
-                    "ref": str(path),
-                }
-    if briefs:
-        warnings.warn(
-            f"left out {briefs} prompt(s) that look like briefs from another agent; "
-            "to keep them: --option drop_briefs=false",
-            stacklevel=2,
-        )
+
+    def tell() -> None:
+        if briefs:
+            warnings.warn(
+                f"left out {briefs} prompt(s) that look like briefs from another agent; "
+                "to keep them: --option drop_briefs=false",
+                stacklevel=3,
+            )
+
+    try:
+        for path in _paths(roots, (".jsonl",)):
+            with path.open(encoding="utf-8", errors="replace") as lines:
+                for line in lines:
+                    try:
+                        record = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(record, dict) or record.get("type") != "user":
+                        continue
+                    if any(record.get(flag) for flag in _SESSION_MACHINE_FLAGS):
+                        continue
+                    content = (record.get("message") or {}).get("content")
+                    if isinstance(content, list):
+                        content = "\n".join(
+                            block.get("text", "")
+                            for block in content
+                            if isinstance(block, dict) and block.get("type") == "text"
+                        )
+                    if not isinstance(content, str) or not content.strip():
+                        continue
+                    if content.lstrip().startswith(("<", "[")) or "<system-reminder>" in content:
+                        continue  # harness wrappers, pasted tool output, interruptions
+                    if content.lstrip().startswith(_SESSION_SUMMARY_START):
+                        continue
+                    if drop_briefs and _is_brief(content.strip(), markers):
+                        briefs += 1
+                        continue
+                    yield {
+                        "text": content,
+                        "date": record.get("timestamp"),
+                        "channel": "agent",
+                        "kind": "prompt",
+                        "audience": "agent",
+                        "is_self": True,
+                        "ref": str(path),
+                    }
+    except GeneratorExit:  # the reader has enough texts, and is told as well
+        tell()
+        raise
+    tell()
 
 
 def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:

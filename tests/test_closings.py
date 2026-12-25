@@ -63,6 +63,33 @@ def _form_faults(draft, profile):
         ("Thanks, All", "Thanks, All"),
         ("Thanks A Lot!", "Thanks A Lot!"),
         ("Later Today", "Later Today"),
+        ("Thanks! Hope this helps", "Thanks! Hope this helps"),
+        ("Cheers Ada! Hope That Helps", "Cheers <name>! Hope That Helps"),
+        ("Thanks! Hope", "Thanks! <name>"),
+        ("Cheers XD", "Cheers XD"),
+        ("Cheers xD Ada", "Cheers xD <name>"),
+        ("Cheers XDDD", "Cheers XDDD"),
+        ("Thanks Ada. XD", "Thanks <name>. <name>"),
+        ("Cheers, XD", "Cheers, <name>"),
+        ("Cheers,  XD", "Cheers,  <name>"),
+        ("Cheers, *XD*", "Cheers, *<name>*"),
+        ("Cheers, (XD)", "Cheers, (<name>)"),
+        ("Cheers, Ada & XD", "Cheers, <name>"),
+        ("Cheers XD'Angelo", "Cheers <name>"),
+        ("Thanks Ada! XD", "Thanks <name>! XD"),
+        ("Thanks! Cheers XD", "Thanks! Cheers XD"),
+        ("Thanks, dall'Oglio", "Thanks, <name>"),
+        ("Thanks, Best-Orr", "Thanks, <name>"),
+        ("Thanks, Orr-Best", "Thanks, <name>"),
+        ("Thanks -XD", "Thanks -<name>"),
+        ("Thanks XDA", "Thanks <name>"),
+        ("Thanks, d'Arcy", "Thanks, <name>"),
+        ("Thanks Jeanne d’Arcy!", "Thanks <name>!"),
+        ("Thanks, dell'Orto", "Thanks, <name>"),
+        ("Thanks, _Ada_", "Thanks, _<name>_"),
+        ("Thanks, _Ada Orr_!", "Thanks, _<name>_!"),
+        ("Thanks, Mate", "Thanks, <name>"),
+        ("Thanks, mate", "Thanks, mate"),
     ],
 )
 def test_the_name_in_a_closing_line_is_masked(line, form):
@@ -117,3 +144,10 @@ def test_a_profile_that_holds_names_from_before_is_still_compared():
     assert not _form_faults(_mail("Thanks, Grace!", "Hi Ada,"), _loud())
     (fault,) = _form_faults(_mail("Cheers,", "Dear Ada,"), profile)
     assert fault["usual"] == ["Thanks, <name>"] and "Ada" not in fault["message"]
+
+
+@pytest.mark.parametrize("name", ["d'Arcy", "_Ada_", "_Ada Orr_", "Jeanne d’Arcy", "Mate"])
+def test_a_text_without_its_signature_names_nobody(name):
+    text = "The plan is ready.\n\nThe tables are in it."
+    assert features.unsigned(f"{text}\n\nCheers, {name}") == f"{text}\n\nCheers,"
+    assert features.unsigned(f"{text}\n\n{name}") == text

@@ -190,6 +190,11 @@ def test_a_folder_that_cannot_be_read_is_listed(data_dir, monkeypatch, place):
     assert f"{closed}{os.sep}" in planned["left"] and str(closed) in planned["summary"]
     if place.startswith("models"):  # the model's own texts would stay behind unseen
         assert "--yes" not in planned["summary"]
+        assert (
+            "would delete" not in planned["text"]
+            and "models/quinn/model.json" not in planned["text"]
+        )
+        assert planned["text"].count(str(closed)) == 1
         before = set(data_dir.rglob("*"))
         with pytest.raises(PenlikeError, match="Nothing was deleted"):
             penlike.remove("quinn", yes=True, data_dir=str(data_dir))
@@ -227,3 +232,90 @@ def test_a_folder_the_user_may_not_open_is_listed_and_the_rest_goes(data_dir):
         closed.chmod(0o700)
     penlike.remove("quinn", yes=True, data_dir=str(data_dir))
     assert not _of("quinn", _files(data_dir))
+
+
+def test_the_models_measured_against_it_are_named():
+    files = {}
+    for name in ("quinn", "house", "other"):
+        penlike.new(name, files=files)
+        text = "The tide table is on the harbour wall, and the plan is ready for you."
+        docs = [{"id": str(n), "text": f"{text} {n}", "words": 15} for n in range(3)]
+        penlike.ModelStore(name, files=files).write_docs(docs)
+    penlike.build("house", files=files)
+    penlike.build("quinn", reference="house", files=files)
+    penlike.build("other", files=files)
+    planned = penlike.remove("house", files=files)
+    assert planned["reference_of"] == ["quinn"] and planned["used_by"] == []
+    assert "penlike build <model> --reference ''" in planned["summary"]
+    done = penlike.remove("house", yes=True, files=files)
+    assert done["reference_of"] == ["quinn"] and "quinn" in done["summary"]
+    assert penlike.remove("other", files=files)["reference_of"] == []
+
+
+def test_a_refused_removal_keeps_the_default_model():
+    files = _Refuses()
+    penlike.new("quinn", files=files)
+    penlike.note("quinn", "Keeps it short.", files=files)
+    penlike.use("quinn", files=files)
+    files.refused = (next(key for key in files if "/notes/" in key),)
+    with pytest.raises(PenlikeError, match="Permission denied"):
+        penlike.remove("quinn", yes=True, files=files)
+    assert settings(files=files)["default_model"] == "quinn"
+    files.refused = ()
+    penlike.remove("quinn", yes=True, files=files)
+    assert "default_model" not in settings(files=files)
+
+
+class _NoSettings(dict):
+    """A store that cannot write the settings."""
+
+    full = False
+
+    def __setitem__(self, key, value):
+        if self.full and "settings" in key:
+            raise OSError(28, "No space left on device")
+        super().__setitem__(key, value)
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_nothing_is_deleted_while_the_default_cannot_be_changed(damaged):
+    files = _NoSettings()
+    penlike.new("quinn", files=files)
+    penlike.use("quinn", files=files)
+    (key,) = [k for k in files if "settings" in k]
+    good = files[key]
+    if damaged:
+        files[key] = "{"
+    files.full = not damaged
+    before = dict(files)
+    with pytest.raises((OSError, ValueError)):
+        penlike.remove("quinn", yes=True, files=files)
+    assert dict(files) == before
+    files.full = False
+    files[key] = good
+    penlike.remove("quinn", yes=True, files=files)
+    assert "default_model" not in settings(files=files)
+
+
+def test_a_model_that_cannot_be_read_is_named_in_the_dry_run():
+    files = {}
+    penlike.new("quinn", files=files)
+    penlike.new("house", files=files)
+    files["models/house/model.json"] = "{"
+    planned = penlike.remove("quinn", files=files)
+    assert planned["unread"] == ["house"] and planned["reference_of"] == []
+
+
+def test_a_refusal_is_told_when_the_default_cannot_be_put_back():
+    class Store(_NoSettings, _Refuses):
+        def __delitem__(self, key):
+            self.full = True  # from the first deletion on, no settings can be written
+            super().__delitem__(key)
+
+    files = Store()
+    penlike.new("quinn", files=files)
+    penlike.note("quinn", "Keeps it short.", files=files)
+    penlike.use("quinn", files=files)
+    files.refused = (next(key for key in files if "/notes/" in key),)
+    with pytest.raises(PenlikeError, match="Permission denied"):
+        penlike.remove("quinn", yes=True, files=files)

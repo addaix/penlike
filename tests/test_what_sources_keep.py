@@ -1,6 +1,7 @@
 """What a source gives a model: the author's own texts, and as many as were asked for."""
 
 import json
+import warnings
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -49,19 +50,70 @@ def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
         "You are the only agent on",
         "You are the one agent allowed in",
         "You are the last reviewer of",
+        "You are the only person on",
+        "You are a release agent for",
+        "You are a coding agent behind a proxy in",
+        "You are a reviewer working ahead of the others in",
+        "You are a reviewer two commits behind main in",
+        "You are the reviewer a day ahead of the team in",
+        "You are a coordinator of a few agents in",
     ]
     path = _session(
         tmp_path, *[_typed(o + " this repository" + " and so on" * 12) for o in openings]
     )
-    with pytest.warns(UserWarning, match=r"left out 3 "):
+    with pytest.warns(UserWarning, match=r"left out 10 "):
         assert not list(sourcers.claude_sessions(path))
 
 
-@pytest.mark.parametrize("opening", ["You are the one who renamed it,", "You are a bit fast here,"])
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "You are the one who renamed it,",
+        "You are a bit fast here,",
+        "You are the only person who knows it,",
+        "You are the only one that knows it,",
+        "You are a few commits behind,",
+        "You are a couple of commits behind,",
+        "You are a commit behind,",
+        "You are a whole release ahead of me,",
+        "You are two commits behind,",
+        "You are the only human who knows it,",
+    ],
+)
 def test_a_long_prompt_of_the_authors_own_is_kept(tmp_path, recwarn, opening):
     text = opening + " so please look again at the loader" * 6
     path = _session(tmp_path, _typed(text), _typed("a side note", isSidechain=True))
     assert [d["text"] for d in sourcers.claude_sessions(path)] == [text] and not recwarn
+
+
+@pytest.mark.parametrize("limit", [None, 1, 2])
+def test_a_limit_does_not_hide_how_many_briefs_were_left_out(tmp_path, limit):
+    typed = [_typed(f"please rename the loader module number {n}") for n in range(2)]
+    path = _session(tmp_path, _typed(BRIEF), *typed)
+    files = {}
+    penlike.new("quinn", files=files)
+    result = penlike.gather("quinn", "claude-sessions", [path], limit=limit, files=files)
+    assert result["added"] == (limit or 2)
+    assert [w for w in result["warnings"] if "left out 1 prompt(s)" in w]
+
+
+def test_a_source_of_ones_own_can_be_read_on_after_a_limit():
+    texts = ({"text": f"The tide table number {n} is on the wall."} for n in range(5))
+    files = {}
+    penlike.new("quinn", files=files)
+    added = [
+        penlike.gather("quinn", lambda *a, **k: texts, limit=2, files=files)["added"]
+        for _ in range(3)
+    ]
+    assert added == [2, 2, 1]
+
+
+def test_a_reading_that_fails_is_told_as_its_own_error(tmp_path):
+    path = _session(tmp_path, _typed(BRIEF))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(penlike.PenlikeError, match="no such file"):
+            list(sourcers.claude_sessions(path, str(tmp_path / "gone.jsonl")))
 
 
 @pytest.mark.parametrize("flag", ["isMeta", "isSidechain"])
