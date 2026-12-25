@@ -82,7 +82,8 @@ _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # "You are a few commits behind ...".
 _HISTORY_BRIEF_START = re.compile(
     r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the only (?:person|human) (?:who|that|I)\b"
-    r"|the best[!.,]|an? (?:bit|little|lot|tad)\b|an? (?:\w+ ){1,3}(?:behind|ahead)\b)"
+    r"|the best[!.,]|an? (?:bit|little|lot|tad)\b|(?:\w+ ){1,4}"
+    r"(?:commit|release|version|step|minute|hour|day|week|month|year)s? (?:behind|ahead)\b)"
     r"(?:an? |the |[\w.-]+ \()"
 )
 _HISTORY_BRIEF_MIN_WORDS = 30
@@ -866,6 +867,15 @@ def claude_sessions(
     markers = _markers(brief_markers)
     roots = refs or (_DEFAULT_SESSIONS_DIR,)
     briefs = 0
+
+    def tell() -> None:
+        if briefs:
+            warnings.warn(
+                f"left out {briefs} prompt(s) that look like briefs from another agent; "
+                "to keep them: --option drop_briefs=false",
+                stacklevel=3,
+            )
+
     try:
         for path in _paths(roots, (".jsonl",)):
             with path.open(encoding="utf-8", errors="replace") as lines:
@@ -903,13 +913,10 @@ def claude_sessions(
                         "is_self": True,
                         "ref": str(path),
                     }
-    finally:  # a reader that has enough texts stops here, and is told as well
-        if briefs:
-            warnings.warn(
-                f"left out {briefs} prompt(s) that look like briefs from another agent; "
-                "to keep them: --option drop_briefs=false",
-                stacklevel=2,
-            )
+    except GeneratorExit:  # the reader has enough texts, and is told as well
+        tell()
+        raise
+    tell()
 
 
 def _history_label(path: Path, labels: Mapping[str, str] | None) -> str:

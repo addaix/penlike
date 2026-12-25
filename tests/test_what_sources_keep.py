@@ -1,6 +1,7 @@
 """What a source gives a model: the author's own texts, and as many as were asked for."""
 
 import json
+import warnings
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -51,12 +52,14 @@ def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
         "You are the last reviewer of",
         "You are the only person on",
         "You are a release agent for",
+        "You are a coding agent behind a proxy in",
+        "You are a reviewer working ahead of the others in",
         "You are a coordinator of a few agents in",
     ]
     path = _session(
         tmp_path, *[_typed(o + " this repository" + " and so on" * 12) for o in openings]
     )
-    with pytest.warns(UserWarning, match=r"left out 6 "):
+    with pytest.warns(UserWarning, match=r"left out 8 "):
         assert not list(sourcers.claude_sessions(path))
 
 
@@ -71,6 +74,8 @@ def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
         "You are a couple of commits behind,",
         "You are a commit behind,",
         "You are a whole release ahead of me,",
+        "You are two commits behind,",
+        "You are the only human who knows it,",
     ],
 )
 def test_a_long_prompt_of_the_authors_own_is_kept(tmp_path, recwarn, opening):
@@ -90,18 +95,23 @@ def test_a_limit_does_not_hide_how_many_briefs_were_left_out(tmp_path, limit):
     assert [w for w in result["warnings"] if "left out 1 prompt(s)" in w]
 
 
-def test_a_source_that_fails_as_it_is_closed_loses_no_text(monkeypatch):
-    def read(*refs, **_):
-        try:
-            for n in range(9):
-                yield {"text": f"The tide table number {n} is on the wall."}
-        finally:
-            raise OSError("already closed")
-
+def test_a_source_of_ones_own_can_be_read_on_after_a_limit():
+    texts = ({"text": f"The tide table number {n} is on the wall."} for n in range(5))
     files = {}
     penlike.new("quinn", files=files)
-    result = penlike.gather("quinn", read, limit=2, files=files)
-    assert result["added"] == 2 and "already closed" in " ".join(result["warnings"])
+    added = [
+        penlike.gather("quinn", lambda *a, **k: texts, limit=2, files=files)["added"]
+        for _ in range(3)
+    ]
+    assert added == [2, 2, 1]
+
+
+def test_a_reading_that_fails_is_told_as_its_own_error(tmp_path):
+    path = _session(tmp_path, _typed(BRIEF))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(penlike.PenlikeError, match="no such file"):
+            list(sourcers.claude_sessions(path, str(tmp_path / "gone.jsonl")))
 
 
 @pytest.mark.parametrize("flag", ["isMeta", "isSidechain"])

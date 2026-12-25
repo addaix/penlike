@@ -545,11 +545,17 @@ def remove(
             "unread": unread,
             "text": "\n".join([summary, *([] if blocked else keys)]),
         }
-    store.delete()
     current = settings(data_dir=data_dir, files=files)
-    if current.get("default_model") == model:
-        current.pop("default_model")
-        write_settings(current, data_dir=data_dir, files=files)
+    is_default = current.get("default_model") == model
+    if is_default:  # first: a default that names no model could not be taken back
+        without = {k: v for k, v in current.items() if k != "default_model"}
+        write_settings(without, data_dir=data_dir, files=files)
+    try:
+        store.delete()
+    except PenlikeError:
+        if is_default and model in model_names(files=store.files):
+            write_settings(current, data_dir=data_dir, files=files)
+        raise
     return {
         "ok": True,
         "summary": f"deleted {model!r} ({len(keys)} files){note}",
@@ -676,13 +682,8 @@ def gather(
                 added.append(doc)
                 if limit and len(added) >= limit:
                     break
-        if isinstance(produced, Generator):  # one that was stopped may still have a warning
-            try:
-                produced.close()
-            except Exception as error:  # the texts were read: this loses none of them
-                _warnings.warn(
-                    f"the source did not close: {type(error).__name__}: {error}", stacklevel=2
-                )
+        if sourcer in _sources.SOURCERS.values() and isinstance(produced, Generator):
+            produced.close()  # stopped by the limit, it still says what it left out
     in_ai_era = sum(1 for doc in added if doc["date"] and doc["date"] >= parse_date(AI_ERA_START))
     unverified = sum(1 for doc in added if doc["is_self"] is None) if person else 0
     if added and not dry_run:
@@ -988,9 +989,10 @@ def _build_settings(
             for setting, value in given.items()
             if setting in gone or not (value is None or callable(value))
         )
+        again = ". The rule given was a function: give it again" if callable(situate) else ""
         raise PenlikeError(
             f"{store.name!r} was last built with other settings, and {'; '.join(gone.values())}. "
-            f"To go back to the default: penlike build {store.name} {flags}"
+            f"To go back to the default: penlike build {store.name} {flags}{again}"
         )
     return {
         "filed": found["situate"],

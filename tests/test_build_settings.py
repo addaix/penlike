@@ -237,8 +237,11 @@ def test_the_way_back_repeats_what_was_given(model, tmp_path, given, command):
     penlike.remove("others", yes=True, files=model)
     with pytest.raises(penlike.PenlikeError) as caught:
         penlike.build("quinn", files=model, **given)
-    assert str(caught.value).splitlines()[0].endswith(command)
-    if "situate" not in given or isinstance(given["situate"], str):
+    by_function = callable(given.get("situate"))
+    assert command in str(caught.value)
+    assert by_function or str(caught.value).endswith(command)
+    assert ("give it again" in str(caught.value)) == by_function
+    if not by_function:
         flags = {"situate": "", "reference": "", **given}
         penlike.build("quinn", files=model, **flags)
 

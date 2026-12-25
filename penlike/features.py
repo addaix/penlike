@@ -337,11 +337,14 @@ _CLOSING_WORDS = frozenset(
 _CLOSING_NAME_RE = re.compile(
     rf"(?<![^\W_])(?<![<'’])(?:[{_CAPITALS}]\.|{_NAME_PREFIX}[{_CAPITALS}](?:[\w'’-]*[^\W_])?)"
 )
+# A laugh, right after a formula or a "!" ("Cheers XD"); anywhere else, someone's initials.
+_LAUGH = r"[Xx]D+(?![\w'’-])"
+_CLOSING_START_RE = re.compile(rf"^(?i:{_FORMULA})(?: {_LAUGH})?")
 # What a closing line holds beside words and names: another formula ("Thanks! Hope this helps"),
-# and a laugh ("Cheers XD"; after a comma or a dash those are someone's initials).
+# a smiley, a laugh.
 _CLOSING_KEPT_RE = re.compile(
-    rf"{_EMOJI_RE.pattern}|(?<![\w'’-])(?i:{_FORMULA})(?!['’-])"
-    r"|(?<![\w,–—-])(?<![,–—-]\s)[Xx]D+(?!\w)"
+    rf"{_EMOJI_RE.pattern}|(?<![\w'’-])(?i:{_FORMULA})(?!['’-])(?: {_LAUGH})?"
+    rf"|(?<=! ){_LAUGH}"
 )
 _NAMES_IN_A_ROW_RE = re.compile(r"<name>(?:\s*(?:,|&|\band\b)?\s*<name>)+")
 
@@ -362,7 +365,7 @@ def signoff_form(line: str) -> str:
         return match[0] if match[0].lower() in _CLOSING_WORDS else "<name>"
 
     line = unicodedata.normalize("NFC", line)
-    formula = _SIGNOFF_RE.match(line)  # "Hope this helps" stays, though Hope is a name
+    formula = _CLOSING_START_RE.match(line)  # "Hope this helps" stays, though Hope is a name
     start = formula.end() if formula else 0
     masked, at = line[:start], start
     for kept in [*_CLOSING_KEPT_RE.finditer(line, start), None]:  # the D of ":D" is nobody

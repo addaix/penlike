@@ -264,3 +264,43 @@ def test_a_refused_removal_keeps_the_default_model():
     files.refused = ()
     penlike.remove("quinn", yes=True, files=files)
     assert "default_model" not in settings(files=files)
+
+
+class _NoSettings(dict):
+    """A store that cannot write the settings."""
+
+    full = False
+
+    def __setitem__(self, key, value):
+        if self.full and "settings" in key:
+            raise OSError(28, "No space left on device")
+        super().__setitem__(key, value)
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_nothing_is_deleted_while_the_default_cannot_be_changed(damaged):
+    files = _NoSettings()
+    penlike.new("quinn", files=files)
+    penlike.use("quinn", files=files)
+    (key,) = [k for k in files if "settings" in k]
+    good = files[key]
+    if damaged:
+        files[key] = "{"
+    files.full = not damaged
+    before = dict(files)
+    with pytest.raises((OSError, ValueError)):
+        penlike.remove("quinn", yes=True, files=files)
+    assert dict(files) == before
+    files.full = False
+    files[key] = good
+    penlike.remove("quinn", yes=True, files=files)
+    assert "default_model" not in settings(files=files)
+
+
+def test_a_model_that_cannot_be_read_is_named_in_the_dry_run():
+    files = {}
+    penlike.new("quinn", files=files)
+    penlike.new("house", files=files)
+    files["models/house/model.json"] = "{"
+    planned = penlike.remove("quinn", files=files)
+    assert planned["unread"] == ["house"] and planned["reference_of"] == []
