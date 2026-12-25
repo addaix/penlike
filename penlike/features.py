@@ -75,7 +75,29 @@ _CAPITALS = "".join(c for c in map(chr, range(0x2000)) if c.isupper())
 _LATIN_CAPITALS = "".join(c for c in _CAPITALS if c < "\u0250" or "\u1e00" <= c < "\u1f00")
 
 _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+(?=[\"'(\[]?[A-Z0-9])|\n+")
+# Where a sentence may end: a closing mark and a blank before a letter or digit (*first*),
+# with what may open the next one ("«", "¿"); or a new line.
+_BREAK_RE = re.compile(
+    r"(?<=[.!?…])[\"'”’»«)\]]*\s+(?=(?:[«»]\s?|[\"'“‘„(\[])?[¿¡]*(?P<first>[^\W_]))|\n+"
+)
+# Abbreviations that a sentence goes on after, besides single letters and those with a full
+# stop inside ("e.g."): English, French, German, Spanish and Danish.
+_ABBREVIATIONS = frozenset(
+    """etc vs cf viz approx vol eds pp dept est incl excl max min inc ltd corp co llc plc
+    dr mr mrs ms st prof sr jr env ex av bd bzw ca evtl fa ggf nr usw vgl zzgl tél tel
+    pág núm sra srta ud uds depto dpto fx ang hhv jf kl kr md mht mio mia osv pga stk tlf
+    evt inkl ekskl exkl bspw abt std vedr al fig ref réf bros aprox ing hr fr bl pers sec
+    mon tue tues wed thu thur thurs fri jan feb apr jun jul aug sep sept oct okt nov dec dez déc janv févr juil""".split()
+)
+_LAST_WORD_RE = re.compile(r"[^\W_][\w.'’-]*(?=[.!?…]+\Z)")
+# The first letter of a line that has a sentence in it: not of a greeting, a name or a title,
+# which start with a capital in anyone's writing, nor the line after a greeting's comma,
+# which goes on in lower case in German.
+_LINE_OPENING_RE = re.compile(
+    r"(?<!,\n\n)^[^\w\n]*(?P<first>[^\W\d_])(?=[^\n]*[.!?…])", re.MULTILINE
+)
+# "I" is a capital wherever it stands: it says little about how a writer starts a sentence.
+_ENGLISH_I_RE = re.compile(r"I(?!\w)")
 # A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a
 # boundary before a blank line, list item, heading, quote or table row.
 _HARD_WRAP_RE = re.compile(r"(?<=\S)[ \t]*\n(?![ \t]*(?:\n|[*+>|#•-]\s|\d+[.)]\s))[ \t]*")
@@ -175,10 +197,60 @@ def sentences_of(text: str) -> list[str]:
     ['It works.', 'Does it?', 'Yes!']
     >>> sentences_of("one sentence wrapped\nacross lines. Next.\n\n- item")
     ['one sentence wrapped across lines.', 'Next.', '- item']
+
+    A sentence starts with a capital, a digit or a letter of a script without capitals.
+    A lower-case letter starts one only in a text whose writer mostly starts so:
+
+    >>> sentences_of("ok. it's the cache, e.g. the old one. can you look?")
+    ['ok.', "it's the cache, e.g. the old one.", 'can you look?']
+    >>> sentences_of("He asked why? and left. Nobody knew.")
+    ['He asked why? and left.', 'Nobody knew.']
     """
     text = _HARD_WRAP_RE.sub(" ", text)
-    parts = (part.strip() for part in _SENTENCE_SPLIT_RE.split(text))
+    breaks = list(_BREAK_RE.finditer(text))
+    lower = [m for m in breaks if _may_start_in_lower_case(m)]
+    if not _writes_so(text, breaks, lower):
+        lower = []
+    lower_at = {m.start() for m in lower}
+    parts, at = [], 0
+    for m in breaks:
+        if _is_new_line(m) or not m["first"].islower() or m.start() in lower_at:
+            parts.append(text[at : m.start()].strip())
+            at = m.end()
+    parts.append(text[at:].strip())
     return [part for part in parts if _WORD_RE.search(part)]
+
+
+def _is_new_line(m: re.Match) -> bool:
+    return m["first"] is None or "\n" in m.group()
+
+
+def _may_start_in_lower_case(m: re.Match) -> bool:
+    """Whether a sentence may start at the lower-case letter after *m*: not after an
+    abbreviation, an ellipsis or a closed quote, which a sentence goes on after."""
+    if _is_new_line(m) or not m["first"].islower() or not m.group()[0].isspace():
+        return False
+    before = m.string[max(0, m.start() - 40) : m.start()]
+    if before.endswith(("…", "..")):
+        return False
+    word = _LAST_WORD_RE.search(before)
+    if word is None or not before.endswith("."):
+        return True
+    word = word.group().lower()
+    abbreviated = "." in word or (len(word) == 1 and word != "i") or word in _ABBREVIATIONS
+    return not (abbreviated or word.isdigit())  # "den 3. marts", "10. a point of a list"
+
+
+def _writes_so(text: str, breaks: list[re.Match], lower: list[re.Match]) -> bool:
+    """Whether most sentences of *text* start in lower case: those that open a line, and
+    those after another on it. One such start is no habit."""
+    openings = list(_LINE_OPENING_RE.finditer(text))
+    small = len(lower) + sum(m["first"].islower() for m in openings)
+    capital = sum(
+        m["first"].isupper() and not _ENGLISH_I_RE.match(text, m.start("first"))
+        for m in [*openings, *(m for m in breaks if not _is_new_line(m))]
+    )
+    return small > max(capital, 1)
 
 
 def _per_100(count: int, n_words: int) -> float:
@@ -386,7 +458,7 @@ def measure(text: str) -> dict[str, Any]:
         scalars["long_sentence_share"] = round(
             sum(x >= _LONG_SENTENCE for x in sentence_lengths) / k, 4
         )
-        starts = [s.lstrip("\"'([*_-•0123456789. ")[:1] for s in sentences]
+        starts = [s.lstrip("\"'“‘„«»([*_-•¿¡0123456789. \u00a0\u202f")[:1] for s in sentences]
         starts = [c for c in starts if c.isalpha()]
         if starts:
             scalars["lowercase_start_share"] = round(

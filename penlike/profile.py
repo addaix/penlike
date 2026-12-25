@@ -58,8 +58,9 @@ __all__ = [
     "vector_distance",
 ]
 
-#: The version of the stored figures. It changes when their layout does.
-NORM_FORMAT = 1
+#: The version of the stored figures. It changes when their layout does, or how they are
+#: counted (2: where a sentence starts, see :func:`penlike.features.sentences_of`).
+NORM_FORMAT = 2
 #: The distance that style vectors are compared with, recorded next to the figures it
 #: produced: thresholds set for one distance mean nothing for another.
 DISTANCE = "features-rms-z"
