@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-25T08:10:07Z",
+  "built_at": "2026-12-25T09:00:21Z",
   "package": {
     "name": "penlike",
     "version": "0.0.18",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "b8780d1763864247dedd36fd3d35efe3293ca593",
-    "short_commit": "b8780d1",
+    "commit": "833802b664b30ab91d22cc004c8604d19fea29ef",
+    "short_commit": "833802b",
     "branch": "main",
-    "tags": [
-      "0.0.18"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/penlike",
-    "commit_url": "https://github.com/addaix/penlike/commit/b8780d1763864247dedd36fd3d35efe3293ca593",
+    "commit_url": "https://github.com/addaix/penlike/commit/833802b664b30ab91d22cc004c8604d19fea29ef",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/penlike",
-    "sha": "f13f8219a1381aefab00e213e3b31f9f98e21890",
+    "sha": "833802b664b30ab91d22cc004c8604d19fea29ef",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51752583808",
-    "run_url": "https://github.com/addaix/penlike/actions/runs/51752583808",
+    "run_id": "51759077272",
+    "run_url": "https://github.com/addaix/penlike/actions/runs/51759077272",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout b8780d1763864247dedd36fd3d35efe3293ca593\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/penlike && cd penlike\ngit checkout 833802b664b30ab91d22cc004c8604d19fea29ef\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

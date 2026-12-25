@@ -423,8 +423,10 @@ stopped halfway can be repeated. Any other file in its work folder is listed und
 `left` and never deleted, and so is a folder that cannot be read; when that folder is
 one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
 an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under `used_by`: they
-stay, and cannot be used without it. A model that cannot be read is listed under
-`unread`, since it may be one of them.
+stay, and cannot be used without it. The models built with it as their reference are
+listed under `reference_of`: they can be used, and not built again without another
+reference. A model that cannot be read is listed under `unread`, since it may be one
+of them. The default model stays the default while its removal is refused.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

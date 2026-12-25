@@ -752,8 +752,10 @@ stopped halfway can be repeated. Any other file in its work folder is listed und
 <code class="docutils literal notranslate"><span class="pre">left</span></code> and never deleted, and so is a folder that cannot be read; when that folder is
 one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
 an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under <code class="docutils literal notranslate"><span class="pre">used_by</span></code>: they
-stay, and cannot be used without it. A model that cannot be read is listed under
-<code class="docutils literal notranslate"><span class="pre">unread</span></code>, since it may be one of them.</p>
+stay, and cannot be used without it. The models built with it as their reference are
+listed under <code class="docutils literal notranslate"><span class="pre">reference_of</span></code>: they can be used, and not built again without another
+reference. A model that cannot be read is listed under <code class="docutils literal notranslate"><span class="pre">unread</span></code>, since it may be one
+of them. The default model stays the default while its removal is refused.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>

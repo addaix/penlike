@@ -1,4 +1,4 @@
-> built 2026-12-25 08:10 UTC from b8780d1 (main) · penlike 0.0.18. Details: build_info.json
+> built 2026-12-25 09:00 UTC from 833802b (main) · penlike 0.0.18. Details: build_info.json
 
 # index.html.md
 
@@ -656,8 +656,10 @@ stopped halfway can be repeated. Any other file in its work folder is listed und
 `left` and never deleted, and so is a folder that cannot be read; when that folder is
 one of the model’s own, nothing is deleted and an error says so. Hidden files, such as
 an editor’s backups, are neither deleted nor listed. The blends made from the model are listed under `used_by`: they
-stay, and cannot be used without it. A model that cannot be read is listed under
-`unread`, since it may be one of them.
+stay, and cannot be used without it. The models built with it as their reference are
+listed under `reference_of`: they can be used, and not built again without another
+reference. A model that cannot be read is listed under `unread`, since it may be one
+of them. The default model stays the default while its removal is refused.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -2316,7 +2318,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-25 08:10 UTC** from commit b8780d1 on branch main, for **penlike 0.0.18** (from pyproject.toml).
+This documentation was built on **2026-12-25 09:00 UTC** from commit 833802b on branch main, for **penlike 0.0.18** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2325,9 +2327,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b8780d1763864247dedd36fd3d35efe3293ca593 |
+| Commit              | 833802b664b30ab91d22cc004c8604d19fea29ef |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.18                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/penlike        |
 
@@ -2336,9 +2338,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51752583808                                                                   |
+| Run          | 51759077272                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f13f8219a1381aefab00e213e3b31f9f98e21890 (in the history of the built commit) |
+| Event commit | 833802b664b30ab91d22cc004c8604d19fea29ef (in the history of the built commit) |
 
 ## Tools
 
@@ -2369,7 +2371,7 @@ Latest release: 0.0.18, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout b8780d1763864247dedd36fd3d35efe3293ca593
+git checkout 833802b664b30ab91d22cc004c8604d19fea29ef
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
