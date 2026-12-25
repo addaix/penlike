@@ -82,7 +82,7 @@ _HISTORY_BRIEF_MARKERS = ("Reply in at most five lines",)
 # "You are a few commits behind ...".
 _HISTORY_BRIEF_START = re.compile(
     r"\AYou are (?!the (?:\w+ )?one (?:who|that|I)\b|the only (?:person|human) (?:who|that|I)\b"
-    r"|the best[!.,]|an? (?:bit|little|lot|tad)\b|(?:\w+ ){1,4}"
+    r"|the best[!.,]|an? (?:bit|little|lot|tad)\b|an? (?:(?:few|couple|couple of|dozen|good|single|whole|full) )*"
     r"(?:commit|release|version|step|minute|hour|day|week|month|year)s? (?:behind|ahead)\b)"
     r"(?:an? |the |[\w.-]+ \()"
 )

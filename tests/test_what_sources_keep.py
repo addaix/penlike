@@ -54,12 +54,14 @@ def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
         "You are a release agent for",
         "You are a coding agent behind a proxy in",
         "You are a reviewer working ahead of the others in",
+        "You are a reviewer two commits behind main in",
+        "You are the reviewer a day ahead of the team in",
         "You are a coordinator of a few agents in",
     ]
     path = _session(
         tmp_path, *[_typed(o + " this repository" + " and so on" * 12) for o in openings]
     )
-    with pytest.warns(UserWarning, match=r"left out 8 "):
+    with pytest.warns(UserWarning, match=r"left out 10 "):
         assert not list(sourcers.claude_sessions(path))
 
 

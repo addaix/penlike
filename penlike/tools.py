@@ -31,6 +31,7 @@ import shlex
 import warnings as _warnings
 from collections import Counter
 from collections.abc import Generator, Mapping, MutableMapping, Sequence
+from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -554,7 +555,8 @@ def remove(
         store.delete()
     except PenlikeError:
         if is_default and model in model_names(files=store.files):
-            write_settings(current, data_dir=data_dir, files=files)
+            with suppress(OSError):  # the refusal is the error to show
+                write_settings(current, data_dir=data_dir, files=files)
         raise
     return {
         "ok": True,

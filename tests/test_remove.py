@@ -304,3 +304,18 @@ def test_a_model_that_cannot_be_read_is_named_in_the_dry_run():
     files["models/house/model.json"] = "{"
     planned = penlike.remove("quinn", files=files)
     assert planned["unread"] == ["house"] and planned["reference_of"] == []
+
+
+def test_a_refusal_is_told_when_the_default_cannot_be_put_back():
+    class Store(_NoSettings, _Refuses):
+        def __delitem__(self, key):
+            self.full = True  # from the first deletion on, no settings can be written
+            super().__delitem__(key)
+
+    files = Store()
+    penlike.new("quinn", files=files)
+    penlike.note("quinn", "Keeps it short.", files=files)
+    penlike.use("quinn", files=files)
+    files.refused = (next(key for key in files if "/notes/" in key),)
+    with pytest.raises(PenlikeError, match="Permission denied"):
+        penlike.remove("quinn", yes=True, files=files)

@@ -68,6 +68,8 @@ def _form_faults(draft, profile):
         ("Thanks! Hope", "Thanks! <name>"),
         ("Cheers XD", "Cheers XD"),
         ("Cheers xD Ada", "Cheers xD <name>"),
+        ("Cheers XDDD", "Cheers XDDD"),
+        ("Thanks Ada. XD", "Thanks <name>. <name>"),
         ("Cheers, XD", "Cheers, <name>"),
         ("Cheers,  XD", "Cheers,  <name>"),
         ("Cheers, *XD*", "Cheers, *<name>*"),
