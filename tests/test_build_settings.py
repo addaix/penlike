@@ -300,3 +300,14 @@ def test_a_model_from_before_builds_as_it_did(model):
     store.write_model(meta)
     penlike.build("quinn", files=model)
     assert {"email.one", "github.reply"} <= _registers(model)
+
+
+def test_a_reference_with_figures_counted_the_earlier_way_asks_for_its_rebuild(model):
+    store = penlike.ModelStore("others", files=model)
+    stored = store.read_profile("_all")
+    stored["norm"]["format"] = 1
+    store.write_profile("_all", stored)
+    with pytest.raises(penlike.PenlikeError, match="penlike build others"):
+        penlike.build("quinn", reference="others", files=model)
+    penlike.build("others", files=model)
+    assert penlike.build("quinn", reference="others", files=model)["ok"]

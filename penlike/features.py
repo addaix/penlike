@@ -78,18 +78,22 @@ _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 # Where a sentence may end: a closing mark and a blank before a letter or digit (*first*),
 # with what may open the next one ("«", "¿"); or a new line.
 _BREAK_RE = re.compile(
-    r"(?<=[.!?…])[\"'”’»)\]]*\s+(?=(?:«\s?|[\"'“‘„(\[])?[¿¡]*(?P<first>[^\W_]))|\n+"
+    r"(?<=[.!?…])[\"'”’»«)\]]*\s+(?=(?:[«»]\s?|[\"'“‘„(\[])?[¿¡]*(?P<first>[^\W_]))|\n+"
 )
 # Abbreviations that a sentence goes on after, besides single letters and those with a full
 # stop inside ("e.g."): English, French, German, Spanish and Danish.
 _ABBREVIATIONS = frozenset(
-    """etc vs cf viz approx no nos vol fig eq ed eds pp al dept est ext incl excl min max
-    dr mr mrs ms st prof sr jr env ex art av bd bzw ca evtl ggf nr usw vgl zzgl pág núm
-    sra srta ud uds fx ang hhv jf kl kr md mht mio mia osv pga stk tlf""".split()
+    """etc vs cf viz approx vol eds pp dept est incl excl max min inc ltd corp co llc plc
+    dr mr mrs ms st prof sr jr env ex av bd bzw ca evtl fa ggf nr usw vgl zzgl tél tel
+    pág núm sra srta ud uds depto dpto fx ang hhv jf kl kr md mht mio mia osv pga stk tlf
+    jan feb apr jun jul aug sep sept oct okt nov dec dez déc janv févr juil""".split()
 )
 _LAST_WORD_RE = re.compile(r"[^\W_][\w.'’-]*(?=[.!?…]+\Z)")
-# "I" is a capital wherever it stands: it says nothing about how a writer starts a sentence.
-_ENGLISH_I_RE = re.compile(r"I(?![\w])")
+# The first letter of a line that has a sentence in it: not of a greeting, a name or a title,
+# which start with a capital in anyone's writing.
+_LINE_OPENING_RE = re.compile(r"^[^\w\n]*(?P<first>[^\W\d_])(?=[^\n]*[.!?…])", re.MULTILINE)
+# "I" is a capital wherever it stands: it says little about how a writer starts a sentence.
+_ENGLISH_I_RE = re.compile(r"I(?!\w)")
 # A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a
 # boundary before a blank line, list item, heading, quote or table row.
 _HARD_WRAP_RE = re.compile(r"(?<=\S)[ \t]*\n(?![ \t]*(?:\n|[*+>|#•-]\s|\d+[.)]\s))[ \t]*")
@@ -219,8 +223,8 @@ def _is_new_line(m: re.Match) -> bool:
 
 def _may_start_in_lower_case(m: re.Match) -> bool:
     """Whether a sentence may start at the lower-case letter after *m*: not after an
-    abbreviation or an ellipsis, which a sentence goes on after."""
-    if _is_new_line(m) or not m["first"].islower():
+    abbreviation, an ellipsis or a closed quote, which a sentence goes on after."""
+    if _is_new_line(m) or not m["first"].islower() or not m.group()[0].isspace():
         return False
     before = m.string[max(0, m.start() - 40) : m.start()]
     if before.endswith(("…", "..")):
@@ -234,15 +238,15 @@ def _may_start_in_lower_case(m: re.Match) -> bool:
 
 
 def _writes_so(text: str, breaks: list[re.Match], lower: list[re.Match]) -> bool:
-    """Whether most sentences of *text* start in lower case, the first one included."""
+    """Whether most sentences of *text* start in lower case: those that open a line, and
+    those after another on it. One such start is no habit."""
+    openings = list(_LINE_OPENING_RE.finditer(text))
+    small = len(lower) + sum(m["first"].islower() for m in openings)
     capital = sum(
-        not _is_new_line(m)
-        and m["first"].isupper()
-        and not _ENGLISH_I_RE.match(text, m.start("first"))
-        for m in breaks
+        m["first"].isupper() and not _ENGLISH_I_RE.match(text, m.start("first"))
+        for m in [*openings, *(m for m in breaks if not _is_new_line(m))]
     )
-    first = next((c for c in text if c.isalpha()), "")
-    return len(lower) + first.islower() > capital + first.isupper()
+    return small > max(capital, 1)
 
 
 def _per_100(count: int, n_words: int) -> float:
@@ -450,7 +454,7 @@ def measure(text: str) -> dict[str, Any]:
         scalars["long_sentence_share"] = round(
             sum(x >= _LONG_SENTENCE for x in sentence_lengths) / k, 4
         )
-        starts = [s.lstrip("\"'“‘„«([*_-•¿¡0123456789. \u00a0\u202f")[:1] for s in sentences]
+        starts = [s.lstrip("\"'“‘„«»([*_-•¿¡0123456789. \u00a0\u202f")[:1] for s in sentences]
         starts = [c for c in starts if c.isalpha()]
         if starts:
             scalars["lowercase_start_share"] = round(

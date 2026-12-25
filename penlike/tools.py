@@ -930,12 +930,17 @@ def _build_settings(
         if not reference:
             return None
         other = _store(reference, data_dir=data_dir, files=files)
-        profile = (other.read_profile(_NORM) or {}).get("profile")
-        if not profile:
+        built = other.read_profile(_NORM) or {}
+        if not built.get("profile"):
             raise PenlikeError(
                 f"the reference model {reference!r} is not built; run: penlike build {reference}"
             )
-        return profile
+        if not norm_is_current(built.get("norm")):
+            raise PenlikeError(
+                f"the reference model {reference!r} was built by another version of penlike, "
+                f"which measured differently; run: penlike build {reference}"
+            )
+        return built["profile"]
 
     found, gone = {}, {}
     for setting, value, find in (
