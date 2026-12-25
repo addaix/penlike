@@ -215,6 +215,47 @@ def test_when_both_settings_are_gone_one_command_goes_back(model, tmp_path):
     assert "email.one" in _registers(model)
 
 
+@pytest.mark.parametrize(
+    ("given", "command"),
+    [
+        ({"situate": ""}, "penlike build quinn --situate '' --reference ''"),
+        ({"reference": ""}, "penlike build quinn --situate '' --reference ''"),
+        ({"reference": "third"}, "penlike build quinn --situate '' --reference third"),
+        ({"situate": RULE}, f"penlike build quinn --situate {RULE} --reference ''"),
+        ({"lam": 5}, "penlike build quinn --situate '' --reference '' --lam 5"),
+        ({"situate": lambda doc: "all"}, "penlike build quinn --reference ''"),
+    ],
+)
+def test_the_way_back_repeats_what_was_given(model, tmp_path, given, command):
+    rules = tmp_path / "rules.py"
+    rules.write_text("def one(doc):\n    return 'everything'\n")
+    penlike.new("third", files=model)
+    model["models/third/docs.jsonl"] = model["models/others/docs.jsonl"]
+    penlike.build("third", files=model)
+    penlike.build("quinn", situate=f"{rules}:one", reference="others", files=model)
+    rules.unlink()
+    penlike.remove("others", yes=True, files=model)
+    with pytest.raises(penlike.PenlikeError) as caught:
+        penlike.build("quinn", files=model, **given)
+    assert str(caught.value).splitlines()[0].endswith(command)
+    if "situate" not in given or isinstance(given["situate"], str):
+        flags = {"situate": "", "reference": "", **given}
+        penlike.build("quinn", files=model, **flags)
+
+
+def test_a_remembered_rule_that_fails_names_the_kind_of_error(model, tmp_path):
+    rules = tmp_path / "rules.py"
+    rules.write_text("def one(doc):\n    return 'all'\n")
+    penlike.build("quinn", situate=f"{rules}:one", files=model)
+    rules.write_text(BROKEN["raises"])
+    with pytest.raises(penlike.PenlikeError, match="KeyError: 'no such key'"):
+        penlike.build("quinn", files=model)
+    rules.write_text(BROKEN["bad name"])
+    with pytest.raises(penlike.PenlikeError) as caught:
+        penlike.build("quinn", files=model)
+    assert "PenlikeError" not in str(caught.value)
+
+
 def test_a_register_an_earlier_version_left_within_itself_can_be_merged_into(model):
     penlike.build("quinn", files=model)
     store = penlike.ModelStore("quinn", files=model)

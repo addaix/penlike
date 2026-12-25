@@ -49,19 +49,59 @@ def test_a_brief_for_the_one_agent_of_a_kind_is_left_out(tmp_path):
         "You are the only agent on",
         "You are the one agent allowed in",
         "You are the last reviewer of",
+        "You are the only person on",
+        "You are a release agent for",
+        "You are a coordinator of a few agents in",
     ]
     path = _session(
         tmp_path, *[_typed(o + " this repository" + " and so on" * 12) for o in openings]
     )
-    with pytest.warns(UserWarning, match=r"left out 3 "):
+    with pytest.warns(UserWarning, match=r"left out 6 "):
         assert not list(sourcers.claude_sessions(path))
 
 
-@pytest.mark.parametrize("opening", ["You are the one who renamed it,", "You are a bit fast here,"])
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "You are the one who renamed it,",
+        "You are a bit fast here,",
+        "You are the only person who knows it,",
+        "You are the only one that knows it,",
+        "You are a few commits behind,",
+        "You are a couple of commits behind,",
+        "You are a commit behind,",
+        "You are a whole release ahead of me,",
+    ],
+)
 def test_a_long_prompt_of_the_authors_own_is_kept(tmp_path, recwarn, opening):
     text = opening + " so please look again at the loader" * 6
     path = _session(tmp_path, _typed(text), _typed("a side note", isSidechain=True))
     assert [d["text"] for d in sourcers.claude_sessions(path)] == [text] and not recwarn
+
+
+@pytest.mark.parametrize("limit", [None, 1, 2])
+def test_a_limit_does_not_hide_how_many_briefs_were_left_out(tmp_path, limit):
+    typed = [_typed(f"please rename the loader module number {n}") for n in range(2)]
+    path = _session(tmp_path, _typed(BRIEF), *typed)
+    files = {}
+    penlike.new("quinn", files=files)
+    result = penlike.gather("quinn", "claude-sessions", [path], limit=limit, files=files)
+    assert result["added"] == (limit or 2)
+    assert [w for w in result["warnings"] if "left out 1 prompt(s)" in w]
+
+
+def test_a_source_that_fails_as_it_is_closed_loses_no_text(monkeypatch):
+    def read(*refs, **_):
+        try:
+            for n in range(9):
+                yield {"text": f"The tide table number {n} is on the wall."}
+        finally:
+            raise OSError("already closed")
+
+    files = {}
+    penlike.new("quinn", files=files)
+    result = penlike.gather("quinn", read, limit=2, files=files)
+    assert result["added"] == 2 and "already closed" in " ".join(result["warnings"])
 
 
 @pytest.mark.parametrize("flag", ["isMeta", "isSidechain"])

@@ -117,13 +117,13 @@ _GREETING_RE = re.compile(
 _NAME_ONLY_GREETING_RE = re.compile(
     rf"^[{_LATIN_CAPITALS}][\w'’-]+(?: [{_LATIN_CAPITALS}][\w'’-]+)?\s*[,:\-–—]\s*$"
 )
-_SIGNOFF_RE = re.compile(
-    r"^(thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"
+_FORMULA = (
+    r"(?:thanks|thank you|thx|many thanks|cheers|best|all the best|best wishes"
     r"|regards|best regards|kind regards|warm regards|warmly|sincerely|yours"
     r"|take care|talk soon|later|ciao|cordialement|bien à vous|a\+|à bientôt"
-    r"|looking forward|hope (?:this|that) helps)\b",
-    re.IGNORECASE,
+    r"|looking forward|hope (?:this|that) helps)\b"
 )
+_SIGNOFF_RE = re.compile(rf"^{_FORMULA}", re.IGNORECASE)
 
 #: Rates and averages, one number per text. ``None`` when the text is too short for it.
 SCALAR_FEATURES = (
@@ -320,18 +320,29 @@ def _signoff(lines: list[str]) -> tuple[str, str]:
     return "", ""
 
 
-_NAME = rf"[{_CAPITALS}][\w'’-]*\.?"
+# What a surname may have before its capital: d'Arcy, dell'Orto.
+_NAME_PREFIX = r"(?:(?:d|dell|dall)['’])?"
+_NAME = rf"_*{_NAME_PREFIX}[{_CAPITALS}][\w'’-]*\.?"
 _SIGNED_LINE_RE = re.compile(rf"([,!.–—-]\s*){_NAME}(?:\s+{_NAME})*\s*$")
 # What a closing line says beside a name, however it is capitalised ("Thanks Again").
 _CLOSING_WORDS = frozenset(
     """a advance again all always and any best bien bientôt both care cheers ciao cordialement
     everybody everyone everything faithfully folks for forward from guys hear hearing help
-    helps i in indeed kind later looking lot lots luck many mate me meeting much my of on over read reading regards see seeing sincerely
+    helps i in indeed kind later looking lot lots luck many me meeting much my of on over read reading regards see seeing sincerely
     so soon speak take talk team thank thanks that the then this thx time today tomorrow to truly
     very vous warm warmly we wishes with you your yours à""".split()
 )
-# A capitalised word or an initial with its full stop; the stop after a word is not part of it.
-_CLOSING_NAME_RE = re.compile(rf"(?<![\w<'’])(?:[{_CAPITALS}]\.|[{_CAPITALS}][\w'’-]*)")
+# A capitalised word or an initial with its full stop; the stop after a word is not part of it,
+# nor are the underscores around an _emphasised_ one.
+_CLOSING_NAME_RE = re.compile(
+    rf"(?<![^\W_])(?<![<'’])(?:[{_CAPITALS}]\.|{_NAME_PREFIX}[{_CAPITALS}](?:[\w'’-]*[^\W_])?)"
+)
+# What a closing line holds beside words and names: another formula ("Thanks! Hope this helps"),
+# and a laugh ("Cheers XD"; after a comma or a dash those are someone's initials).
+_CLOSING_KEPT_RE = re.compile(
+    rf"{_EMOJI_RE.pattern}|(?<![\w'’-])(?i:{_FORMULA})(?!['’-])"
+    r"|(?<![\w,–—-])(?<![,–—-]\s)[Xx]D+(?!\w)"
+)
 _NAMES_IN_A_ROW_RE = re.compile(r"<name>(?:\s*(?:,|&|\band\b)?\s*<name>)+")
 
 
@@ -354,10 +365,10 @@ def signoff_form(line: str) -> str:
     formula = _SIGNOFF_RE.match(line)  # "Hope this helps" stays, though Hope is a name
     start = formula.end() if formula else 0
     masked, at = line[:start], start
-    for smiley in [*_EMOJI_RE.finditer(line, start), None]:  # the D of ":D" is nobody
-        end = smiley.start() if smiley else len(line)
-        masked += _CLOSING_NAME_RE.sub(mask, line[at:end]) + (smiley[0] if smiley else "")
-        at = smiley.end() if smiley else end
+    for kept in [*_CLOSING_KEPT_RE.finditer(line, start), None]:  # the D of ":D" is nobody
+        end = kept.start() if kept else len(line)
+        masked += _CLOSING_NAME_RE.sub(mask, line[at:end]) + (kept[0] if kept else "")
+        at = kept.end() if kept else end
     return _NAMES_IN_A_ROW_RE.sub("<name>", masked)
 
 

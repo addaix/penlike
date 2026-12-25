@@ -27,9 +27,10 @@ import inspect
 import json
 import os
 import re
+import shlex
 import warnings as _warnings
 from collections import Counter
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Generator, Mapping, MutableMapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -458,22 +459,26 @@ def _basis(meta: Mapping[str, Any]) -> str:
     return meta["basis"] if meta.get("basis") in BASES else "not recorded"
 
 
-def _blends_using(store: ModelStore) -> tuple[list[str], list[str]]:
-    """The blends that have this model as a source, and the models that could not be read.
+def _models_using(store: ModelStore) -> tuple[list[str], list[str], list[str]]:
+    """The blends that have this model as a source, the models that have it as their
+    reference, and the models that could not be read.
 
     A removal asks this for its report only, so whatever is wrong with another model (a
     half-written file, a folder with an impossible name) is reported and stops nothing.
     """
-    using, unread = [], []
+    blends, measured, unread = [], [], []
     for name in model_names(files=store.files):
         if name == store.name:
             continue
         try:
-            if store.name in {s["model"] for s in _recipe(ModelStore(name, files=store.files))}:
-                using.append(name)
+            other = ModelStore(name, files=store.files)
+            in_blend = store.name in {s["model"] for s in _recipe(other)}
+            is_reference = (other.read_model().get("build") or {}).get("reference") == store.name
+            blends += [name] * in_blend
+            measured += [name] * is_reference
         except Exception:  # any fault of any other model, for the reason above
             unread.append(name)
-    return using, unread
+    return blends, measured, unread
 
 
 @host_mutating
@@ -491,8 +496,10 @@ def remove(
     ``left`` and never deleted, and so is a folder that cannot be read; when that folder is
     one of the model's own, nothing is deleted and an error says so. Hidden files, such as
     an editor's backups, are neither deleted nor listed. The blends made from the model are listed under ``used_by``: they
-    stay, and cannot be used without it. A model that cannot be read is listed under
-    ``unread``, since it may be one of them.
+    stay, and cannot be used without it. The models built with it as their reference are
+    listed under ``reference_of``: they can be used, and not built again without another
+    reference. A model that cannot be read is listed under ``unread``, since it may be one
+    of them. The default model stays the default while its removal is refused.
     """
     store = ModelStore(model, data_dir=data_dir, files=files)
     batch_files, left = store.work_keys()
@@ -506,12 +513,18 @@ def remove(
                if key.startswith(store.prefix) and "/." not in key]  # fmt: skip
     if not keys and not left:
         store.require()
-    note = f"; left alone, delete by hand if unwanted: {', '.join(left)}" if left else ""
-    used_by, unread = _blends_using(store)
+    others = [path for path in left if path not in own]  # those are in the error already
+    note = f"; left alone, delete by hand if unwanted: {', '.join(others)}" if others else ""
+    used_by, reference_of, unread = _models_using(store)
     if used_by:
         note += f"; blends that cannot be used without it: {', '.join(used_by)}"
+    if reference_of:
+        note += (
+            f"; models that have it as their reference: {', '.join(reference_of)} (once it is "
+            "gone, build them with: penlike build <model> --reference '')"
+        )
     if unread:
-        note += f"; could not read, so not checked for blends of it: {', '.join(unread)}"
+        note += f"; could not read, so not checked for a use of it: {', '.join(unread)}"
     blocked = own and (
         f"cannot delete {model!r} while these folders cannot be read (make them readable, or "
         f"delete them by hand): {', '.join(own)}"
@@ -519,8 +532,8 @@ def remove(
     if blocked and yes:
         raise PenlikeError(f"{blocked}. Nothing was deleted")
     if not yes:
-        then = blocked or "repeat with --yes to do it"
-        summary = f"would delete {len(keys)} files of {model!r}; {then}{note}"
+        planned = f"would delete {len(keys)} files of {model!r}; repeat with --yes to do it"
+        summary = f"{blocked or planned}{note}"
         return {
             "ok": True,
             "dry_run": True,
@@ -528,19 +541,21 @@ def remove(
             "files": keys,
             "left": left,
             "used_by": used_by,
+            "reference_of": reference_of,
             "unread": unread,
-            "text": "\n".join([summary, *keys]),
+            "text": "\n".join([summary, *([] if blocked else keys)]),
         }
+    store.delete()
     current = settings(data_dir=data_dir, files=files)
     if current.get("default_model") == model:
         current.pop("default_model")
         write_settings(current, data_dir=data_dir, files=files)
-    store.delete()
     return {
         "ok": True,
         "summary": f"deleted {model!r} ({len(keys)} files){note}",
         "left": left,
         "used_by": used_by,
+        "reference_of": reference_of,
         "unread": unread,
     }
 
@@ -661,6 +676,13 @@ def gather(
                 added.append(doc)
                 if limit and len(added) >= limit:
                     break
+        if isinstance(produced, Generator):  # one that was stopped may still have a warning
+            try:
+                produced.close()
+            except Exception as error:  # the texts were read: this loses none of them
+                _warnings.warn(
+                    f"the source did not close: {type(error).__name__}: {error}", stacklevel=2
+                )
     in_ai_era = sum(1 for doc in added if doc["date"] and doc["date"] >= parse_date(AI_ERA_START))
     unverified = sum(1 for doc in added if doc["is_self"] is None) if person else 0
     if added and not dry_run:
@@ -917,6 +939,7 @@ def _build_settings(
         )
     last = store.read_model().get("build") or {}
     kept = {"situate": situate is None, "reference": reference is None}
+    given = {"situate": situate, "reference": reference, "lam": lam}
     reference = last.get("reference") if reference is None else reference
     situate = last.get("situate") if situate is None else situate
     if lam is None:
@@ -950,16 +973,21 @@ def _build_settings(
         try:
             found[setting] = find()
         except Exception as error:  # the rule is the user's own code: it may raise anything
-            said = str(error) or type(error).__name__
+            kind = "" if isinstance(error, PenlikeError) else f"{type(error).__name__}: "
+            said = f"{kind}{error}"
             if kept[setting] and value:
                 gone[setting] = f"the {setting} {value!r} cannot be used now: {said}"
             elif isinstance(error, PenlikeError) or setting == "reference":
                 raise
             else:
                 rule = f"the filing rule {value!r}" if value else "the default filing rule"
-                raise PenlikeError(f"{rule} failed: {type(error).__name__}: {error}") from error
+                raise PenlikeError(f"{rule} failed: {said}") from error
     if gone:
-        flags = " ".join(f"--{setting} ''" for setting in gone)
+        flags = " ".join(  # what was given goes into the command again; a function cannot
+            f"--{setting} {shlex.quote('' if setting in gone else str(value))}"
+            for setting, value in given.items()
+            if setting in gone or not (value is None or callable(value))
+        )
         raise PenlikeError(
             f"{store.name!r} was last built with other settings, and {'; '.join(gone.values())}. "
             f"To go back to the default: penlike build {store.name} {flags}"
