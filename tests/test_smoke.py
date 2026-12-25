@@ -259,6 +259,17 @@ def test_figures_from_another_version_ask_for_a_rebuild(model):
         penlike.brief(like="quinn", style="email.one", files=model)
 
 
+def test_figures_counted_the_earlier_way_ask_for_a_rebuild(model):
+    store = penlike.ModelStore("quinn", files=model)
+    stored = store.read_profile("_all")
+    stored["norm"]["format"] = 1
+    store.write_profile("_all", stored)
+    with pytest.raises(penlike.PenlikeError, match="penlike build quinn"):
+        penlike.brief(like="quinn", style="email.one", files=model)
+    penlike.build("quinn", files=model)
+    assert penlike.brief(like="quinn", style="email.one", files=model)["ok"]
+
+
 def test_a_named_channel_is_not_overridden_by_the_reader(model):
     routed = penlike.route(like="quinn", channel="github", to=[FRIEND], reply=True, files=model)
     assert routed["register"] == "github.reply"
