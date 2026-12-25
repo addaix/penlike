@@ -65,6 +65,8 @@ def test_a_lower_case_letter_after_a_mark_inside_a_sentence(sentences):
         ("I called Acme Inc. about it. I wrote to Bolt Ltd. too. I think they know.", 3),
         ("I asked why? and left.", 1),
         ("I wrote to Bolt Ltd. too.\n\nIch war im jan. dort.", 2),
+        ("Hi Ada,\n\nI'm free on Tue. or Wed. after lunch. Does that suit you?", 3),
+        ("It is at Bolt? or not. It may be? or so. It was.", 3),
         ("# Why? and how\n\nThe rest follows. It is short.", 3),
         ("Die Fa. ist zu.\n\nMi depto. es chico.\n\nMon tél. est cassé.", 3),
     ],
@@ -84,6 +86,7 @@ def test_a_text_with_its_capitals_is_split_at_capitals(text, count):
         ["it was slow… really slow.", "so we stopped."],
         ["she knows, and so do i.", "we left."],
         ["you mean the co?", "yes."],
+        ["we took plan b. as he said.", "it went fine."],
         ["it starts on the 10. marts or so.", "no.", "ok?"],
     ],
 )
@@ -115,6 +118,17 @@ def test_a_sentence_after_a_closed_quote(quoted):
 def test_titles_and_names_on_their_lines_say_nothing_of_the_habit():
     text = "Notes\n\nMonday\n\nBo Holm\n\nAda Lund\n\nwe met. it went fine."
     assert sentences_of(text)[-2:] == ["we met.", "it went fine."]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Hej Bo,\n\nkan du evt. sende den inkl. moms? Det haster.\n\nHilsen\nAda",
+        "Hallo Bo,\n\nanbei die Liste inkl. der Kosten. Melde dich.\n\nGruß\nAda",
+    ],
+)
+def test_the_line_after_a_greeting_says_nothing_of_the_habit(text):
+    assert len(sentences_of(text)) == 4
 
 
 def test_as_many_capitals_as_lower_case_starts_is_no_habit():

@@ -86,12 +86,16 @@ _ABBREVIATIONS = frozenset(
     """etc vs cf viz approx vol eds pp dept est incl excl max min inc ltd corp co llc plc
     dr mr mrs ms st prof sr jr env ex av bd bzw ca evtl fa ggf nr usw vgl zzgl tél tel
     pág núm sra srta ud uds depto dpto fx ang hhv jf kl kr md mht mio mia osv pga stk tlf
-    jan feb apr jun jul aug sep sept oct okt nov dec dez déc janv févr juil""".split()
+    evt inkl ekskl exkl bspw abt std vedr al fig ref réf bros aprox ing hr fr bl pers sec
+    mon tue tues wed thu thur thurs fri jan feb apr jun jul aug sep sept oct okt nov dec dez déc janv févr juil""".split()
 )
 _LAST_WORD_RE = re.compile(r"[^\W_][\w.'’-]*(?=[.!?…]+\Z)")
 # The first letter of a line that has a sentence in it: not of a greeting, a name or a title,
-# which start with a capital in anyone's writing.
-_LINE_OPENING_RE = re.compile(r"^[^\w\n]*(?P<first>[^\W\d_])(?=[^\n]*[.!?…])", re.MULTILINE)
+# which start with a capital in anyone's writing, nor the line after a greeting's comma,
+# which goes on in lower case in German.
+_LINE_OPENING_RE = re.compile(
+    r"(?<!,\n\n)^[^\w\n]*(?P<first>[^\W\d_])(?=[^\n]*[.!?…])", re.MULTILINE
+)
 # "I" is a capital wherever it stands: it says little about how a writer starts a sentence.
 _ENGLISH_I_RE = re.compile(r"I(?!\w)")
 # A single newline inside a paragraph is a hard wrap, not a sentence end; it stays a
