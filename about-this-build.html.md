@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-25 09:00 UTC** from commit 833802b on branch main, for **penlike 0.0.18** (from pyproject.toml).
+This documentation was built on **2026-12-30 11:41 UTC** from commit 3d11857 on branch main, for **penlike 0.0.19** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 833802b664b30ab91d22cc004c8604d19fea29ef |
+| Commit              | 3d1185753313e032d4f1a695894bd27e535a1407 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/penlike                                                                |
-| Run          | 51759077272                                                                   |
+| Run          | 52742198155                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 833802b664b30ab91d22cc004c8604d19fea29ef (in the history of the built commit) |
+| Event commit | 3d1185753313e032d4f1a695894bd27e535a1407 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.18, the same as the documented version.
+Latest release: 0.0.19, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/penlike && cd penlike
-git checkout 833802b664b30ab91d22cc004c8604d19fea29ef
-pip install "epythet==0.2.32"
+git checkout 3d1185753313e032d4f1a695894bd27e535a1407
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
