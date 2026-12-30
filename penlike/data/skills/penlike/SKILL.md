@@ -74,7 +74,7 @@ For a mix the user wants once or for good, make the blend with the `penlike-mode
 Keep these apart. Style imitation that also invents content produces confident text nobody meant.
 
 1. Write down what the text must say, in plain short statements. If the user gave you a draft, their draft *is* the content, and their own wording is the best seed: keep as much of it as the register allows.
-2. Never add a fact, a promise, a date or a feeling that the content does not contain. A missing piece becomes a question to the user, written `[ASK: ...]`.
+2. Never add a fact, a promise, a date or a feeling that the content does not contain. A missing piece becomes a question to the user, asked before you write, or, when they cannot be asked now, put beside the text and never in it: no `[ASK: ...]`, no `[name]`, no `[optional]`, unless they ask for slots. Texts are skimmed, copied and sent.
 
 ## Step 4: draft
 
@@ -110,7 +110,7 @@ Use both when the reader is someone acquaint knows: `penlike brief` for the voic
 
 ## Hand over
 
-Give the user the text, the register used and how it was chosen, what `check` still reports, and any `[ASK: ...]` left open. The author approves what goes out under their name; you do not send it.
+Give the user the text, the register used and how it was chosen, what `check` still reports, and any question still open (beside the text, never as a slot inside it). The author approves what goes out under their name; you do not send it.
 
 ## Limits to state plainly
 
